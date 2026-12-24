@@ -7,6 +7,7 @@ R=sys.argv[1] if len(sys.argv)>1 else ''; M=R+'/VCSL/Membranophones/Struck Membr
 T1=lambda s:[M+f'Timpani 2/Hit/Timpani{s}_hit_v{v}_rr{r}_main.wav' for v in (2,3,5) for r in (1,2)]
 # name: files soft to hard (pairs = the same stroke twice), seconds, kind
 SET={'timp_e2':(T1('1C'),6.5,'drum',82.4),'timp_fs2':(T1('1D'),6.5,'drum',92.5),'timp_bb2':(T1('1A'),6.5,'drum',116.5),'timp_d3':(T1('1B'),6.5,'drum',146.8),
+ 'timp_ds2':(T1('7G'),6.,'drum',77.),'timp_f3':(T1('4A'),6.,'drum',174.),'timp_a3':(T1('5B'),6.,'drum',216.),
  'cassa':([M+f'Bass Drum 2/bassdrum_hit_{x}.wav' for x in ('pp1','pp2','mp1','mp2','mf1','mf2','f','ff')],7.,'drum',42.5),
  'daiko':([V+f'drums/other/ethnic/giant/mallet/EthnicLargeMallet_hit_{x}.wav' for x in ('pp_1','mf_1','f_1','ff_1','ff_2')],1.35,'drum',66.),
  'gong':([V+f'varMetal/Gong/gong_hit_{x}.wav' for x in ('ppp','p','mp','mf','f','ff','fff')],16.,'gong',142.)}

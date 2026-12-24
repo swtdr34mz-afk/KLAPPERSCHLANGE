@@ -4,6 +4,7 @@
 // one skin that keeps moving and never the same sound twice. A hard stroke tightens the skin: everything starts sharp and sinks.
 // The numbers were measured (Measured.h); what is played is calculated here. No recordings.
 #pragma once
+#include <atomic>
 #include <memory>
 #include <string>
 #include "../core/Math.h"
@@ -18,7 +19,7 @@ constexpr int BLK = 16;
 class Struck { const measured::Thing *m = nullptr; double fs = 48000; int n = 0, live = 0; bool awake = false;
     std::vector<float> c, s, loss, freq, lr, li, rr, ri, grip; // turn per sample, left and right state, what a resting mallet takes away
     std::vector<float> C16, S16, pl, pm, pr, ps; int coming = 0, steps = 1; // a stroke on its way in: it swells over a few blocks, nothing ever jumps
-    float tight = 0, tightKeep = 0, tune = 1, choke = 0, chokeTo = 0; int hold = 0; Rng rn; double quiet = 0;
+    float lv = 0, bendNow = 1, bendTo = 1, tight = 0, tightKeep = 0, tune = 1, choke = 0, chokeTo = 0; int hold = 0; Rng rn; double quiet = 0;
     static constexpr int RING = 64; float buf[2][RING]{}; long made = 0; double pos = 0; // calculated evenly, read a little faster while the skin is tight
     // the upper half of the gong: the low tones feed the high ones
     struct Fed { int first, count; double p[5], late[5], in[5], drop[5], swell[5], pass[5]; }; std::vector<Fed> fed; static constexpr int PER = 24; // resonances per band and loss
@@ -26,18 +27,19 @@ class Struck { const measured::Thing *m = nullptr; double fs = 48000; int n = 0,
         for (size_t b = 0; b < fed.size(); b++) { auto &q = fed[b]; double p = 0; for (int e = 0; e < 5; e++) { q.in[e] += (q.p[e] - q.late[e] - q.in[e]) * q.pass[e]; p += q.in[e]; q.p[e] *= q.drop[e]; q.late[e] *= q.swell[e]; } if (p < 1e-16) continue; const float a = (float)std::sqrt(p * dt); for (int i = q.first; i < q.first + q.count; i++) { const size_t k = (size_t)i; lr[k] += a * g(); li[k] += a * g(); rr[k] += a * g(); ri[k] += a * g(); } }
         if (coming > 0) { const float at = (steps - coming + .5f) / steps; coming--; const F4 part((1 - std::cos(2 * (float)PI * at)) / steps); /* comes and goes softly */ for (int v = 0; v < n; v += 4) { const size_t o = (size_t)v; F4 a = F4::load(&pl[o]), b = F4::load(&pm[o]), x = F4::load(&pr[o]), y = F4::load(&ps[o]); (F4::load(&lr[o]) + a * part).store(&lr[o]); (F4::load(&li[o]) + b * part).store(&li[o]); (F4::load(&rr[o]) + x * part).store(&rr[o]); (F4::load(&ri[o]) + y * part).store(&ri[o]);
                 const F4 C = F4::load(&C16[o]), S = F4::load(&S16[o]); (a * C - b * S).store(&pl[o]); (a * S + b * C).store(&pm[o]); (x * C - y * S).store(&pr[o]); (x * S + y * C).store(&ps[o]); } if (!coming) for (auto *q : { &pl, &pm, &pr, &ps }) std::fill(q->begin(), q->end(), 0.f); }
-        const bool press = hold > 0 || choke > 1e-3f; float hk = 0; if (hold > 0) { hold--; hk = 1; } choke += (chokeTo - choke) * dt * 60;
+        const bool press = hold > 0 || choke > 1e-3f; if (choke > 1e-3f) for (auto &q : fed) for (int e = 0; e < 5; e++) { const double k = std::exp(-40. * choke * dt); q.p[e] *= k; q.late[e] *= k; q.in[e] *= k; } float hk = 0; if (hold > 0) { hold--; hk = 1; } choke += (chokeTo - choke) * dt * 60;
         for (int v = 0; v < live; v += 4) { const size_t o = (size_t)v; F4 a = F4::load(&lr[o]), b = F4::load(&li[o]), x = F4::load(&rr[o]), y = F4::load(&ri[o]); const F4 C = F4::load(&c[o]), S = F4::load(&s[o]);
-            if (press) { const F4 q = F4(1.f) / (F4(1.f) + F4::load(&grip[o]) * F4((hk + choke * .12f) * dt)); a = a * q; b = b * q; x = x * q; y = y * q; }
+            if (press) { const F4 q = F4(1.f) / (F4(1.f) + F4::load(&grip[o]) * F4((hk + 3 * choke * std::sqrt(choke)) * dt)); a = a * q; b = b * q; x = x * q; y = y * q; }
             for (int j = 0; j < BLK; j++) { sumL[j] = sumL[j] + a; sumR[j] = sumR[j] + x; F4 t = a * C - b * S; b = a * S + b * C; a = t; t = x * C - y * S; y = x * S + y * C; x = t; }
             a.store(&lr[o]); b.store(&li[o]); x.store(&rr[o]); y.store(&ri[o]); }
         float e = 0; for (int j = 0; j < BLK; j++) { L[j] = sum(sumL[j]); R[j] = sum(sumR[j]); sumL[j] = sumR[j] = F4(0.f); e = std::max(e, std::fabs(L[j]) + std::fabs(R[j])); buf[0][(made + j) & (RING - 1)] = L[j]; buf[1][(made + j) & (RING - 1)] = R[j]; }
-        made += BLK; age += dt; while (fed.empty() && live > 4 && (loss[(size_t)live - 4] * age > 15)) live -= 4; // the short ones are gone: sorted, the longest first
-        quiet = e < 1e-6f ? quiet + dt : 0; if (quiet > .3) awake = false; }
+        made += BLK; age += dt; while (fed.empty() && live > 4 && (loss[(size_t)live - 4] * age > 9.5)) live -= 4; // the short ones are gone (82 dB down): sorted, the longest first
+        lv = std::max(e, lv * (float)std::exp(-9. * dt)); quiet = e < 2e-5f ? quiet + dt : 0; if (quiet > .3) { awake = false; lv = 0; } }
     F4 sumL[BLK], sumR[BLK]; double age = 0;
     float g() { return (float)((rn() + rn() + rn())); } // close to a bell curve, variance 1
 public:
-    float level() const { return tight; } bool on() const { return awake; }
+    float level() const { return awake ? lv : 0; } bool on() const { return awake; }
+    void bend(float ratio) { bendTo = ratio; if (!awake) bendNow = ratio; } // the pedal of a kettle drum, a scale from outside
     void prepare(double rate, const measured::Thing &t, float semis = 0, unsigned serial = 1) { m = &t; fs = rate; rn.s = 77 + 911 * serial; tune = (float)std::pow(2., semis / 12); fed.clear();
         std::vector<std::pair<double, double>> all; for (int i = 0; i < t.modes; i++) all.push_back({ t.line[i * 2], t.line[i * 2 + 1] });
         const bool gong = std::string(t.name) == "gong"; if (gong) for (int b = 0; b < measured::BANDS; b++) { const auto &B = measured::BAND[b]; for (int cl = 0; cl < 3; cl++) for (int i = 0; i < PER; i++) all.push_back({ std::sqrt(B.lo * B.hi) * std::pow(B.hi / B.lo, .5 * ((2 * i + 1.) / PER - 1 + rn())) , B.loss[cl] * (1 + .25 * rn()) }); /* they reach into the neighbouring bands, no edges */ }
@@ -47,7 +49,7 @@ public:
         for (size_t k = 0; k < order.size(); k++) { const auto &a = all[(size_t)order[k]]; const double f = a.first * tune; if (f > rate * .45) { c[k] = s[k] = 0; freq[k] = 0; continue; } const double r = std::exp(-a.second / fs), w = 2 * PI * f / fs; c[k] = (float)(r * std::cos(w)); s[k] = (float)(r * std::sin(w)); { const double r16 = std::pow(r, BLK); C16[k] = (float)(r16 * std::cos(w * BLK)); S16[k] = (float)(r16 * std::sin(w * BLK)); } loss[k] = (float)a.second; freq[k] = (float)f; grip[k] = (float)(6 + 70 * std::min(1.5, f / 900)); }
         steps = std::max(1, (int)std::lround((gong ? .018 : .0014) * fs / BLK)); if (gong) for (int b = 0; b < measured::BANDS * 3; b++) { Fed q; q.first = t.modes + b * PER; q.count = PER; for (int e = 0; e < 5; e++) { q.p[e] = q.late[e] = q.in[e] = 0; q.pass[e] = 1 - std::exp(-measured::RISE[e] * BLK / fs); q.swell[e] = std::exp(-(measured::FEED[e] + measured::RISE[e]) * BLK / fs); q.drop[e] = std::exp(-measured::FEED[e] * BLK / fs); } fed.push_back(q); }
         reset(); }
-    void reset() { for (auto *v : { &lr, &li, &rr, &ri, &pl, &pm, &pr, &ps }) std::fill(v->begin(), v->end(), 0.f); coming = 0; std::memset(buf, 0, sizeof buf); for (int j = 0; j < BLK; j++) sumL[j] = sumR[j] = F4(0.f); made = 8; pos = 4; tight = choke = chokeTo = 0; hold = 0; awake = false; live = n; for (auto &q : fed) for (int e = 0; e < 5; e++) q.p[e] = q.late[e] = q.in[e] = 0; }
+    void reset() { for (auto *v : { &lr, &li, &rr, &ri, &pl, &pm, &pr, &ps }) std::fill(v->begin(), v->end(), 0.f); coming = 0; std::memset(buf, 0, sizeof buf); for (int j = 0; j < BLK; j++) sumL[j] = sumR[j] = F4(0.f); lv = 0; made = 8; pos = 4; tight = choke = chokeTo = 0; hold = 0; awake = false; live = n; for (auto &q : fed) for (int e = 0; e < 5; e++) q.p[e] = q.late[e] = q.in[e] = 0; }
     void damp(float how) { chokeTo = how; } // a hand on it
     void hit(const Stroke &q) { const auto &t = *m; const float v = std::clamp(q.v, .01f, 1.f); const bool again = awake; if (!awake) { reset(); }
         // which colour: between two measured strengths
@@ -68,7 +70,7 @@ public:
         coming = steps; live = n; age = 0; awake = true; quiet = 0; }
     void render(float *L, float *R, int N, float gain = 1, float gainR = -1) { if (!awake) return; if (gainR < 0) gainR = gain;
         for (int j = 0; j < N; j++) { while (made - (long)pos < 4) { block(); tight *= tightKeep; } const long i = (long)pos; const float f = (float)(pos - i); auto rd = [&](int ch) { const float *b = buf[ch]; const float x0 = b[(i - 1) & (RING - 1)], x1 = b[i & (RING - 1)], x2 = b[(i + 1) & (RING - 1)], x3 = b[(i + 2) & (RING - 1)]; return x1 + f * (.5f * (x2 - x0) + f * (x0 - 2.5f * x1 + 2 * x2 - .5f * x3 + f * (1.5f * (x1 - x2) + .5f * (x3 - x0)))); };
-            L[j] += gain * rd(0); R[j] += gainR * rd(1); pos += 1 + tight; } if (made > (1L << 28)) { const long q = (made - RING) / RING * RING; made -= q; pos -= (double)q; } }
+            L[j] += gain * rd(0); R[j] += gainR * rd(1); bendNow += (bendTo - bendNow) * .0015f; pos += (1 + tight) * bendNow; } if (made > (1L << 28)) { const long q = (made - RING) / RING * RING; made -= q; pos -= (double)q; } }
 private: std::vector<int> order;
 };
 }

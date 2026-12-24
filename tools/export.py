@@ -4,11 +4,11 @@ import sys,pickle,numpy as np; from measure import synth,SR; from export_loud im
 LAY={'timp':[((0,1),.2),((2,3),.52),((4,5),.93)],'cassa':[((0,1),.14),((2,3),.34),((4,5),.55),((6,6),.78),((7,7),.97)],'daiko':[((0,0),.2),((1,1),.5),((2,2),.76),((3,4),.97)],'gong':[((i,i),v) for i,v in enumerate((.08,.22,.36,.5,.66,.82,1.))]}
 fm=lambda x:('%.5g'%x)+('f' if any(c in '%.5g'%x for c in '.e') else '.f'); out=[]; rows=[]
 arr=lambda n,T,v,k:f'inline constexpr {T} {n}[] = {{'+',\n'.join(','.join(v[i:i+k]) for i in range(0,len(v),k))+'};\n'
-for n in ('timp_e2','timp_fs2','timp_bb2','timp_d3','cassa','daiko','gong'):
+for n in ('timp_ds2','timp_e2','timp_fs2','timp_bb2','timp_d3','timp_f3','timp_a3','cassa','daiko','gong'):
     m=pickle.load(open(f'{sys.argv[1]}/{n}.pkl','rb')); lay=LAY[n.split('_')[0]]; F,Lo,A=m['F'],m['Lo'],m['A']; N=int(.6*SR); w=2*np.pi*F/SR
     snd=lambda i:np.stack([synth(N,Lo/SR,w,A[:,i,c]) for c in (0,1)],1); ls=[loud(snd(i)) for i in range(A.shape[1])]
     # the note one hears: fitted by hand to the 2 : 3 : 4 : 5 of the long lines
-    f0={'timp_e2':82.7,'timp_fs2':93.3,'timp_bb2':114.8,'timp_d3':147.9}.get(n,m['f0'])
+    f0={'timp_ds2':77.,'timp_e2':82.9,'timp_fs2':93.8,'timp_bb2':114.8,'timp_d3':147.9,'timp_f3':174.,'timp_a3':216.}.get(n,m['f0'])
     k=np.argsort(Lo); vals=[]; sc=[]
     for (a,b),v in lay:
         B=np.stack([A[:,a]/ls[a],A[:,b]/ls[b]],1)[k]; s=np.abs(np.stack([B.real,B.imag])).max()/32000; sc.append(s); vals.append(np.stack([B.real,B.imag],-1).reshape(len(k),8)/s)
