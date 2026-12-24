@@ -1,6 +1,6 @@
 """listening example: python3 tools/demo.py OUT.mp3   (first single strokes, then played)"""
 import sys,random,subprocess,math,numpy as np
-E2,FS2,BB2,D3,CASSA,DAIKO,GONG=range(7); F0=[82.7,93.3,114.8,147.9]; PAN={E2:-.18,FS2:-.08,BB2:.08,D3:.2,CASSA:0,DAIKO:.12,GONG:-.1}; GAIN={E2:.095,FS2:.095,BB2:.092,D3:.086,CASSA:.112,DAIKO:.07,GONG:.066}
+E2,FS2,BB2,D3,CASSA,DAIKO,GONG=range(7); F0=[82.7,93.3,114.8,147.9]; PAN={E2:-.18,FS2:-.08,BB2:.08,D3:.2,CASSA:0,DAIKO:.12,GONG:-.1}; GAIN={E2:.095,FS2:.095,BB2:.092,D3:.086,CASSA:.088,DAIKO:.07,GONG:.066}
 r=random.Random(12); L=[]; hz=lambda m:440*2**((m-69)/12)
 def hit(t,k,v,semi=0.,h=0.,edge=0.,loose=.006): L.append((max(0,t+r.gauss(0,loose)),k,round(semi,3),min(1,max(.02,v*(1+r.gauss(0,.04)))),h,GAIN[k],PAN[k],edge))
 def timp(t,midi,v,**k): # the drum that has to be moved least
