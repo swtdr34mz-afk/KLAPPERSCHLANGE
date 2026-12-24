@@ -128,20 +128,20 @@ def burnt(name,col=(.010,.0055,.003)): n=M(name); o=n.obj(); f=n.noise(o,14,6,.7
 brand=burnt('brand')
 def text(t,p,size,font,m,rot=0.,sp=1.,al='CENTER',st_=1/ct,ext=0,bev=0,par=None):
     f=fonts.setdefault(font,bpy.data.fonts.load(D+font+'.ttf')); c=bpy.data.curves.new('t','FONT'); c.body=t; c.font=f; c.size=size; c.align_x=al; c.align_y='CENTER'; c.space_character=sp; c.extrude=ext; c.bevel_depth=bev; o=bpy.data.objects.new('t',c); C.sc.collection.objects.link(o); o.parent=par or giant; o.location=p; o.rotation_euler=(0,0,rot); o.scale=(1,st_,1); c.materials.append(m); return o
-NK=13; PX=lambda i:round(50+1400/NK*(i+.5)); NAMES=('MALLET','PLACE','LIFE','ROLL','DAMP','BASS DRUM','TIMPANI','TAIKO','GONG','HALL','SIZE','TAPE','VOLUME')
+NK=13; PX=lambda i:round(50+1400/NK*(i+.5)); NAMES=('MALLET','PLACE','LIFE','ROLL','DAMP','BASS DRUM','TIMPANI','TAIKO','GONG','RATTLE','HALL','SIZE','VOLUME')
 ang=lambda x: -math.asin((x-750)/(BIG*100)); onrim=lambda x,dr=0.,z=0.: Vector(((BIG+dr)*math.sin(-ang(x)),(BIG+dr)*math.cos(ang(x)),z))
 def plate(x):      # the rosette under a screw: eleven marks cut in and filled
     e=empty(onrim(x,0,.165),(0,0,ang(x)),giant); link(lathe([(.490,-.02),(.490,.018),(.470,.036),(.445,.040),(.435,.032),(.10,.032)],brass,120),'pl',None,par=e)
     for k in range(11): a=R_(225-27*k); big=k in(0,5,10); L=.075 if big else .050; r=.452-L/2; box(r*math.cos(a),r*math.sin(a),.036,L,.020 if big else .014,.006,amber if big else dark,0,(0,0,a),par=e)
 def furniture():
     for i,t in enumerate(NAMES): x=PX(i); plate(x); text(t,onrim(x,-HW-.44,-.012),.205,'Barlow-Bold',brand,ang(x),1.04)
-    for t,a,b,w_ in (('PLAY',0,4,30),('DRUMS',5,8,36),('ROOM',9,10,34),('OUT',11,12,25)):      # thin burnt arcs hold the groups together, the name sits in the gap
+    for t,a,b,w_ in (('PLAY',0,4,30),('DRUMS',5,9,36),('ROOM',10,12,32)):      # thin burnt arcs hold the groups together, the name sits in the gap
         x0,x1=PX(a)-34,PX(b)+34; xm=(x0+x1)/2; text(t,onrim(xm,-HW-.735,-.012),.150,'Barlow-SemiBold',brand,ang(xm),1.45)
         for p0,p1 in ((x0,xm-w_),(xm+w_,x1)):
             me=[onrim(p0+(p1-p0)*j/40,-HW-.735,-.014) for j in range(41)]; cu=bpy.data.curves.new('a','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0075; sp=cu.splines.new('POLY'); sp.points.add(40); [setattr(q,'co',(*v,1)) for q,v in zip(sp.points,me)]; cu.materials.append(brand); o=bpy.data.objects.new('arc',cu); C.sc.collection.objects.link(o); o.parent=giant
     text('Klapperschlange',P_(750,906,-.012),.72,'Yellowtail-Regular',brand,0,1.02)
-    for x,t,al,dx in ((466,'SAG','LEFT',27),(1034,'CLEAN UP','RIGHT',-27)):
-        e=empty(P_(x,908,0)); e.parent=giant; link(lathe([(.225,-.02),(.225,.03),(.205,.062),(.175,.075),(.152,.060),(.148,.01)],brass,96),'z',None,par=e); link(lathe([(.146,.0),(.140,.045),(.115,.064),(.06,.056),(.003,.050)],glassm,64),'l',None,par=e); text(t,P_(x+dx,908,-.012),.19,'Barlow-Bold',brand,0,1.05,al)
+    for x,t in ((500,'SAG'),(1000,'TAPE')):
+        e=empty(P_(x,896,0)); e.parent=giant; link(lathe([(.225,-.02),(.225,.03),(.205,.062),(.175,.075),(.152,.060),(.148,.01)],brass,96),'z',None,par=e); link(lathe([(.146,.0),(.140,.045),(.115,.064),(.06,.056),(.003,.050)],glassm,64),'l',None,par=e); text(t,P_(x,933,-.012),.19,'Barlow-Bold',brand,0,1.05)
     e=empty(P_(1270,911,.0)); e.parent=giant; rrp=lambda w,h,r: [(cx+r*math.cos(R_(a+9*i)),cy+r*math.sin(R_(a+9*i))) for cx,cy,a in ((w/2-r,h/2-r,0),(-w/2+r,h/2-r,90),(-w/2+r,-h/2+r,180),(w/2-r,-h/2+r,270)) for i in range(11)]
     def frame(e,w,h):
         cu=bpy.data.curves.new('f','CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'
