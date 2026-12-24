@@ -1,0 +1,29 @@
+name: art
+# renders the pictures of the front (tools/design) side by side; compose.py makes the plugin's out of them
+on:
+  push:
+    branches: [ 'art/**' ]
+permissions:
+  contents: read
+concurrency:
+  group: art-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [ base_0, base_1, base_2, base_3, base_4, base_5, knobs_1, knobs_2, knobs_3, bent, light_T0, light_T1, light_T2, light_T3, light_T4, light_CASSA, light_TAIKO, light_GIANT, light_GONG, gong_-6, gong_-4, gong_-2, gong_0, gong_2, gong_4, gong_6, rattle ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+          pip install -q bpy==5.3.1 numpy
+      - run: bash tools/design/job.sh "$PWD/out" ${{ matrix.name }} > log.txt 2>&1 || { tail -20 log.txt; exit 1; }
+      - run: tail -3 log.txt; ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: 'art-${{ matrix.name }}', path: out/*.exr, retention-days: 5, if-no-files-found: error }
