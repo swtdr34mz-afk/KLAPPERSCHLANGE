@@ -45,7 +45,7 @@ int main(int argc, char **argv)
           t->mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), { 4.0f, 4.0f }, {}, 0, 0, 0, 0, 0, t, t, {}, { 4.0f, 4.0f }, {}, 1, false)); const double t0 = juce::Time::getMillisecondCounterHiRes(); ed.sharp(); if (i < 2) std::cout << "     sharp in " << juce::Time::getMillisecondCounterHiRes() - t0 << " ms\n"; play({}, .2);
           const auto m = pa.getTransform(); ok(ed.zoom.zoomedSection() == i && m.mat00 > 1.6f, "it comes closer: " + juce::String(m.mat00, 2)); ok(e->getLocalBounds().toFloat().expanded(1).contains(sec[(size_t)i].area.transformedBy(m)), "all of it is in the window"); shot("zoom" + juce::String(i)); }
       ok(found == 13, "every knob belongs to a section"); ed.zoom.zoomTo(-1); ed.sharp(); play({}, 1.5); ok(std::abs(pa.getTransform().mat00 - 1.0f) < .001f, "and back"); shot("back"); }
-    pa.askName(); shot("name"); p.setUserName("MY RAINY SUNDAY RITUAL 2"); play({}, 0.05); shot("long"); p.setCurrentProgram(0); play({}, 8);
+    pa.askName(); shot("name"); p.setUserName("MY RAINY SUNDAY RITUAL 2"); play({}, 0.05); shot("long"); pa.done(false); p.setCurrentProgram(0); play({}, 8);
     for (int w : { 750, 2250, 3000 }) { e->setSize(w, w * H / W); ed.sharp(); play(one({ M::noteOn(1, 43, 0.9f) }), 0.05); shot("w" + juce::String(w)); play(off, 1); }
     std::cout << (bad ? "FAILED\n" : "all good\n"); return bad;
 }

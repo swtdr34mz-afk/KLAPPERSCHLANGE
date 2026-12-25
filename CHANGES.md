@@ -2,6 +2,8 @@
 
 ## Unreleased
 
-- [major] KLAPPERSCHLANGE: timpani, bass drum, taiko and gong, calculated, no samples. Play them, roll them, stop them with your hand
-- The snake plays along: RATTLE lets her join every roll
-- Strokes add up: hit a drum again while it still rings and it rumbles on, the gong builds up to a roar
+- [major] KLAPPERSCHLANGE: five timpani, bass drum, taiko and gong, calculated, no samples
+- Strokes add up as on a real skin: keep hitting and it rumbles on, the gong builds up to a roar
+- Roll with the mod wheel or key pressure, bend the timpani with the pitch wheel, stop everything with a hand
+- Every drum glows as hard as you hit it, the gong swings, the mouse plays too
+- RATTLE: the snake on the drums plays along
