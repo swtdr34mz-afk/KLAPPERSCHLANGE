@@ -28,7 +28,7 @@ inline const std::vector<Preset> &presets()
     static const std::vector<Preset> p {
         { "INIT", {} },
         { "CANYON STORM", { { MALLET, 0.22f }, { LIFE, 1.2f }, { CASSA, 1.5f }, { TAIKO, 1 }, { GONG, 1 }, { HALL, 0.80f }, { SIZE, 5.2f }, { TAPE, 1 }, { RATTLE, 0.36f } } },
-        { "DRY BONES", { { MALLET, 0.45f }, { PLACE, 0.22f }, { ROLL, 14 }, { DAMP, 0.38f }, { GONG, -4 }, { HALL, 0.10f }, { SIZE, 0.9f }, { TAPE, 1 }, { RATTLE, 0.55f } } },
+        { "DRY BONES", { { MALLET, 0.45f }, { PLACE, 0.22f }, { ROLL, 14 }, { GONG, -4 }, { HALL, 0.10f }, { SIZE, 0.9f }, { TAPE, 1 }, { RATTLE, 0.55f } } },
         { "MOON RITUAL", { { MALLET, -0.65f }, { LIFE, 1.45f }, { ROLL, 9 }, { TAIKO, -3 }, { GONG, 2.5f }, { HALL, 0.72f }, { SIZE, 7.5f } } } };
     return p;
 }

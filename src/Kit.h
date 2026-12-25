@@ -37,7 +37,7 @@ public:
     void noteOn(int key, float vel, float atEdge = 0) { const int n = ((key % 12) + 12) % 12; const bool big = key < LOW || key > HIGH; if (big && n == 10) { stopAll(); return; }
         Voice &x = voice(key); if (big && n == 8) { x.held = false; x.s.damp(1); hits[x.seen].fetch_add(0); return; }
         float edge = atEdge, hard = 0; x.hand = 0; if (big) { if (n == 1) { edge += .85f; hard = .25f; } if (n == 2 || n == 5 || n == 9) x.hand = 1; if (n == 6) { edge += .8f; hard = .6f; } if (n == 11) hard = .8f; }
-        else { if (!pedal) { /* as a player does: a new note stops the ones let go, the pedal keeps them */ for (int i = 0; i < KETTLES; i++) if (i != key - LOW && !v[i].sleeps && !v[i].held) v[i].s.damp(.30f); } lastKey[kettleOf(key)] = key; bendVoice(key - LOW); }
+        else { /* every drum is a thing of its own: a new note never touches the others */ lastKey[kettleOf(key)] = key; bendVoice(key - LOW); }
         x.key = key; x.held = true; x.v = vel; x.edge = edge; x.hard = hard; x.press = 0; x.next = gap(vel) * fs; strike(x, vel, edge, hard, false); if (big && n == 3) x.s.damp(.46f); }
     void noteOff(int key) { Voice &x = voice(key); if (x.key != key || !x.held) return; x.held = false; x.press = 0; if (!pedal && s.damp > .01f) x.s.damp(s.damp); }
     void press(int key, float p) { Voice &x = voice(key); if (x.held && x.key == key) x.press = p; }

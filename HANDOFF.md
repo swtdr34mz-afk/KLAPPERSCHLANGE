@@ -2,7 +2,7 @@
 
 ## State (25.12.2026)
 - Released as 1.0 (VST3, AU, LV2, Standalone): timpani, bass drum, taiko, gong, the snake's rattle. Card and manual are on the homepage.
-- Decisions so far: close-up picture without a panel, knobs are the tuning screws of a huge kettle; TAPE is a lamp with four steps like SAG; the lamps' names stand below them; no CLEAN UP switch (automatic, the sustain pedal keeps everything ringing); RATTLE is zero by default.
+- Decisions so far: close-up picture without a panel, knobs are the tuning screws of a huge kettle; TAPE is a lamp with four steps like SAG; the lamps' names stand below them; no CLEAN UP switch and no automatic one either; RATTLE is zero by default.
 
 ## Code
 - `core/` = shared core of FLUEGELSCHLAG, unchanged. `src/Struck.h` one struck thing, `src/Kit.h` the player (keys, rolls, pedal, hand, mix), `src/Rattle.h` the snake, `src/Measured.h` is written by the tools.
@@ -24,5 +24,6 @@
 
 ## Open
 - Feedback of the first users.
+- Decided 25.12.2026: every drum rings out by itself, no automatic damping between the timpani (it was in 1.0 and sounded like strokes being cut off). Tested for all pairs in ks_engine_test.
 - Decided 25.12.2026: KLAPPERSCHLANGE stays drums and gong. Marimba, vibraphone, tubular bells and kalimba do NOT go in here, all four in one picture was too much.
 - Parked, only when asked for: the finished bars (sound, second picture, tests) lie on branch `mallets` (closed PR #2, keep the branch). If ever, then as a plugin of their own that shows one instrument at a time, without the kalimba; name idea HOLZHAMMER, not checked.
