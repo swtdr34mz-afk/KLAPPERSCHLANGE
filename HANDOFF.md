@@ -20,7 +20,9 @@
 - Hides: no veins with relief and no strong clouds, it turns into marble at once. Pores and fine fibres make it skin.
 - Knobs: light and wear stay where they are, only the knurl (four pictures within a tooth) and the inlay turn.
 
+- A stroke must never take from what still rings (no resting mallet, no cancelling): `join` and `warm` in `Struck.h`, tested for every drum and pace.
+
 ## Open
-- Feedback on playing and on RATTLE.
+- Sound and picture are liked (25.12.). Feedback on strokes that add up and on RATTLE.
 - Then marimba, vibraphone, kalimba, tubular bells (measuring tools are ready, VCSL has them).
 - Before the release: independent check, manual and card on the homepage, thumbnail.
