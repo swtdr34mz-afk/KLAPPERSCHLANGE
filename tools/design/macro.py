@@ -187,11 +187,17 @@ def snake():
     grain=n.noise(n.obj(),16,5,.65); w=n.ma('ADD',n.ma('MULTIPLY',n.ma('ABSOLUTE',fr(n.ma('MULTIPLY',a,1/lam))),2.),n.ma('MULTIPLY',back,4.3)); w=n.ma('ADD',w,n.ma('MULTIPLY',n.ma('SUBTRACT',idn,.5),.17))
     c=n.mix(grain,(.200,.128,.070),(.350,.245,.145)); c=n.mix(n.rng(w,1.04,1.07,1.,0.),c,(.66,.54,.36)); c=n.mix(n.rng(w,.88,.91,1.,0.),c,(.040,.020,.011)); c=n.mix(n.rng(w,.58,.64,1.,0.),c,(.170,.098,.050)); c=n.mix(n.rng(back,.36,.43,0,1,True),c,(.50,.41,.28)); band=n.ma('GREATER_THAN',n.ma('FRACT',n.ma('MULTIPLY',a,1/.058)),.48); c=n.mix(n.rng(n.ma('ADD',a,n.ma('MULTIPLY',idn,.012)),.205,.212,1.,0.),c,n.mix(band,(.60,.54,.43),(.016,.012,.010)))
     c=n.mix(1.,c,n.ramp(idn,(0.,(.72,.72,.72)),(1.,(1.,1.,1.))),'MULTIPLY'); c=n.mix(n.ma('MULTIPLY',n.rng(dome,.0,.30,1.,0.),.82),c,(.010,.006,.004)); c=n.mix(n.ma('MULTIPLY',keel,.22),c,(.75,.62,.45)); n.set(Base_Color=c,Roughness=n.rng(grain,.3,.7,.27,.44),Coat_Weight=.22,Coat_Roughness=.22,Normal=n.bump(n.noise(n.obj(),70,4,.7),.12,.006,n.bump(hgt,.92,.030))); link(me,'snake',n.m)
-    hn=M('horn'); o=hn.obj(); hn.set(Base_Color=hn.mix(hn.noise(hn.scale(o,(1.4,1.4,11.)),9,5,.6),(.235,.120,.048),(.60,.40,.20)),Roughness=.28,Subsurface_Weight=.30,Coat_Weight=.4,Normal=hn.bump(hn.noise(hn.scale(o,(1,1,24)),8,4),.45,.012)); hn.b.inputs['Subsurface Radius'].default_value=(.14,.06,.03)
+    hn=M('horn'); o=hn.obj(); uvr=hn.xyz(hn.uv()); oz=hn.xyz(o); wn=hn.noise(o,7.,7,.65,.4); rg=hn.noise(hn.scale(o,(1.5,1.5,60.)),2.2,5,.6); seg=hn.new('ObjectInfo').outputs['Random']; low=hn.rng(uvr[1],.10,.30,0,1,True)      # dry keratin: pale where it is thin, brown at the edges, growth lines all round
+    c=hn.ramp(wn,(.30,(.260,.135,.055)),(.50,(.520,.345,.165)),(.72,(.760,.600,.370))); c=hn.mix(hn.ma('MULTIPLY',hn.rng(rg,.48,.66,0,1,True),.55),c,(.170,.080,.032)); c=hn.mix(hn.ma('MULTIPLY',hn.rng(uvr[1],.0,.045,1,0,True),.80),c,(.060,.028,.012)); c=hn.mix(hn.ma('MULTIPLY',hn.rng(uvr[1],.150,.205,0,1,True),.90),c,(.050,.022,.010)); c=hn.mix(hn.ma('MULTIPLY',hn.rng(hn.ma('ABSOLUTE',oz[0]),.0,.030,1,0,True),.55),c,(.110,.050,.020)); c=hn.mix(hn.ma('MULTIPLY',seg,.35),c,(.23,.115,.05)); c=hn.mix(hn.ma('MULTIPLY',scratches(hn,o,40.),.5),c,(.75,.62,.42))
+    hn.set(Base_Color=c,Roughness=hn.rng(wn,.3,.7,.26,.46),Subsurface_Weight=.28,Coat_Weight=.30,Coat_Roughness=.22,Normal=hn.bump(rg,.42,.007,hn.bump(hn.noise(o,60,4,.7),.14,.004))); hn.b.inputs['Subsurface Radius'].default_value=(.10,.045,.02)
     tg=(S[-1]-S[-6]).normalized(); piv=empty(S[-1],(0,0,0)); piv.rotation_mode='QUATERNION'; from mathutils import Quaternion; piv.rotation_quaternion=Quaternion((0,0,1),R_(-RATTLE))@tg.to_track_quat('Z','Y'); z=-.03
-    for k in range(10):
-        qq=.196-.0095*k; h=qq*.86; me2=loop([(qq*.42,z),(qq*.80,z+h*.12),(qq*1.0,z+h*.34),(qq*.95,z+h*.50),(qq*.81,z+h*.60),(qq*.91,z+h*.74),(qq*.80,z+h*.92),(qq*.40,z+h*1.02)],hn.m,piv,72,sharp=80); me2.scale=(1.16,.80,1); me2.rotation_euler=(R_((RATTLE*.14+.8*math.sin(k*2.1))*k*.35),0,0); z+=h*.80
-    link(lathe([(.10,z),(.11,z+.055),(.075,z+.13),(.0,z+.15)],hn.m,40),'button',None,par=piv)
+    rr2=random.Random(9)
+    for k in range(9):      # every ring is a flat bell with two lobes and a furrow, it grips the next one; none sits quite straight
+        qq=(.232-.0125*k)*rr2.uniform(.965,1.03); h=.150-.0045*k; me2=loop([(qq*.50,-.012),(qq*.72,-.004),(qq*.93,.012),(qq*1.0,.034),(qq*.985,.052),(qq*.90,.066),(qq*.80,.074),(qq*.775,.084),(qq*.815,.096),(qq*.83,.108),(qq*.77,.122),(qq*.62,.134),(qq*.40,.140)],hn.m,piv,120,sharp=80)
+        for v in me2.data.vertices:
+            a=math.atan2(v.co.y,v.co.x); f=1-.150*math.exp(-((abs(abs(a)-math.pi/2))/.26)**2)+.018*math.sin(a*5+k*1.7)+.010*math.sin(a*11+k); v.co.x*=f*1.16; v.co.y*=f*.80
+        me2.data.update(); me2.location=(rr2.uniform(-.006,.006),0,z); me2.rotation_euler=(R_(rr2.uniform(-5,5)),R_(rr2.uniform(-4.5,4.5)+RATTLE*.16*math.sin(k*2.1+.8)),R_(rr2.uniform(-9,9))); z+=h*.80
+    loop([(.052,z+.015),(.080,z+.024),(.100,z+.044),(.094,z+.078),(.064,z+.112),(.030,z+.124),(.001,z+.126)],mat('button',(.60,.43,.23),.34,.4,.5,14),piv,64,sharp=80).scale=(1.12,.82,1)
 snake()
 box(0,0,-16,40,30,.1,mat('bg',(.006,.010,.020),.9),0)
 # ---- light: hard and cold from the upper right, warm and low from the left, a long soft strip above for the metal

@@ -85,9 +85,11 @@ void Pearl::paint(juce::Graphics &g)
         for (int i = 2 + r.nextInt(3); i > 0; i--) { const float b = r.nextFloat() * 6.28f, e = 10 * r.nextFloat(), w = r.nextFloat() * 6.28f, l = 4 + 9 * r.nextFloat(), x = c.x + e * std::cos(b), y = c.y + e * std::sin(b); g.setColour((r.nextInt(2) ? juce::Colours::white : juce::Colours::black).withAlpha(0.14f + 0.14f * r.nextFloat())); g.drawLine(x, y, x + l * std::cos(w), y + l * std::sin(w), 0.5f); }
         const float t = r.nextFloat() * 6.28f; juce::Path rim; rim.addCentredArc(c.x, c.y, 13, 13, 0, t, t + 1.2f + 1.5f * r.nextFloat(), true); g.setColour(Colour(0xff1d1812).withAlpha(0.20f + 0.15f * r.nextFloat())); g.strokePath(rim, juce::PathStrokeType(1.3f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
-    if (k > 0) {
+    if (k > 0.01f) {
         const float rim = 27.0f; juce::ColourGradient halo(AMBER.withAlpha(0.40f * k), c.x, c.y, AMBER.withAlpha(0.0f), c.x + rim, c.y, true); halo.addColour(0.50, AMBER.withAlpha(0.30f * k)); halo.addColour(0.74, AMBER.withAlpha(0.08f * k)); disc(rim, halo);
-        juce::ColourGradient in(Colour(0xfffff0d8).withAlpha(0.96f * k), c.x, c.y, Colour(0xffe0761a).withAlpha(0.80f * k), c.x + 14.4f, c.y, true); in.addColour(0.45, Colour(0xffffc070).withAlpha(0.92f * k)); disc(14.4f, in); }
+        /* low: an ember in dark glass, high: white-hot */
+        const auto core = Colour(0xffe8761c).interpolatedWith(Colour(0xfffff0d8), k * k), mid = Colour(0xffa8480c).interpolatedWith(Colour(0xffffc070), k), rimC = Colour(0xff3a1604).interpolatedWith(Colour(0xffe0761a), k);
+        juce::ColourGradient in(core.withAlpha(0.97f), c.x, c.y, rimC.withAlpha(0.55f + 0.27f * k), c.x + 14.4f, c.y, true); in.addColour(0.42, mid.withAlpha(0.90f)); disc(14.4f, in); }
     if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) { g.setColour(AMBER); g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(2), 6, 2); }
 }
 void Pearl::mouseDown(const juce::MouseEvent &e)
@@ -171,7 +173,7 @@ void Scene::plates(juce::Graphics &g)      /* which key strikes what */
 {
     auto plate = [&](juce::Point<float> c, const juce::StringArray &t, float w) { const float h = 13.0f + 20.0f * (float)t.size(); juce::Rectangle<float> r(w, h); r.setCentre(c); g.setColour(Colour(0xff0a0705).withAlpha(0.88f)); g.fillRoundedRectangle(r, 6); g.setColour(AMBER.withAlpha(0.75f)); g.drawRoundedRectangle(r.reduced(0.7f), 5.4f, 1.1f);
         for (int i = 0; i < t.size(); i++) { g.setColour(i == 0 ? INK : INK.withAlpha(0.78f)); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(i == 0 ? 20.0f : 16.5f).withExtraKerningFactor(0.03f)); g.drawText(t[i], juce::Rectangle<float>(r.getX(), r.getY() + 6.5f + 20.0f * (float)i, w, 20.0f), juce::Justification::centred, false); } };
-    static const int from[6] = { 36, 41, 46, 51, 56, 60 }; for (int i = 0; i < 5; i++) plate(middle[i], { keyName(from[i]) + " - " + keyName(from[i + 1] - 1) }, 128);
+    static const int from[6] = { 36, 41, 46, 51, 56, 60 }; static const juce::Point<float> on[5] = { { 160, 470 }, { 470, 270 }, { 790, 460 }, { 1092, 300 }, { 1318, 500 } }; for (int i = 0; i < 5; i++) plate(on[i], { keyName(from[i]) + " - " + keyName(from[i + 1] - 1) }, 128);
     plate(middle[ks::SEEN_CASSA], { "C   D", "C#  RIM", "D#  MUTED" }, 128); plate(middle[ks::SEEN_TAIKO], { "E   F", "F#  RIM" }, 128); plate({ middle[ks::SEEN_GONG].x, 100 }, { "G   A", "B  HARD MALLET", "G#  STOP" }, 150);
     plate({ 750, 588 }, { "THE BIG ONES: THE SAME KEYS IN EVERY OCTAVE BELOW C1 AND ABOVE B2", "MOD WHEEL  ROLL     PITCH WHEEL  PEDAL     A#  STOP ALL" }, 640);
 }
@@ -189,7 +191,7 @@ void Scene::paint(juce::Graphics &g)
     if (shakeShown != 0) { static const float R[5] = { -9, -4, 0, 4, 9 }; int i = 0; while (i < 3 && shakeShown > R[i + 1]) i++; draw(g, pic[(size_t)(RATTLE + i)], 1); draw(g, pic[(size_t)(RATTLE + i + 1)], (shakeShown - R[i]) / (R[i + 1] - R[i])); }
     for (int d = 0; d <= ks::SEEN; d++) draw(g, pic[(size_t)(LIGHT + d)], shown[d]);
     if (const float k = shown[ks::SEEN_GONG]; k > 0) { draw(g, pic[(size_t)(SWING + two + 2 * a)], k * (1 - f)); draw(g, pic[(size_t)(SWING + two + 2 * (a + 1))], k * f); }
-    if (map) { g.setColour(Colour(0xff050302).withAlpha(0.30f)); g.fillRect(0, 0, 1500, 640); plates(g); }
+    if (map) { g.setGradientFill(juce::ColourGradient(Colour(0xff050302).withAlpha(0.34f), 0, 540, Colour(0x00050302), 0, 690, false)); g.fillRect(0, 0, 1500, 690); plates(g); }
     const auto t = tab().toFloat(); const Colour burnt(0xff17100c); if (tabOver || map) { g.setColour(AMBER.withAlpha(0.30f)); g.fillRoundedRectangle(t.reduced(1), 5); }      /* burnt into the hide like the other names */
     g.setColour(burnt.withAlpha(0.88f)); g.drawRoundedRectangle(t.reduced(1.0f), 5, 1.5f); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(18.5f).withExtraKerningFactor(0.06f)); g.setColour(burnt.withAlpha(0.95f)); g.drawText(map ? "CLOSE" : "KEYS", t, juce::Justification::centred, false);
 }
@@ -214,7 +216,7 @@ std::vector<szoom::Section> Panel::sections()
 {
     std::vector<szoom::Section> v;
     for (auto q : { std::pair<int, int> { 0, 4 }, { 5, 9 }, { 10, 12 } }) {
-        const float x0 = (float)col(q.first) - 52, x1 = (float)col(q.second) + 52, m = (x0 + x1) / 2, top = juce::jmin(place::rim(x0), place::rim(x1), place::rim(juce::jlimit(x0, x1, 750.0f))) - 90, low = juce::jmax(place::rim(x0), place::rim(x1)) + 114;
+        const float x0 = (float)col(q.first) - 52, x1 = (float)col(q.second) + 52, m = (x0 + x1) / 2, top = juce::jmin(place::rim(x0), place::rim(x1), place::rim(juce::jlimit(x0, x1, 750.0f))) - 90, low = juce::jmax(place::rim(x0), place::rim(x1)) + 106;
         v.push_back({ { x0, top, x1 - x0, low - top }, juce::Rectangle<float>(0, 0, 104, 24).withCentre({ m, place::rim(m) + 103 }) }); }
     return v;
 }

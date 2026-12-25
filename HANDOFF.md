@@ -11,7 +11,7 @@
 
 ## Pictures
 - Scene: `tools/design/macro.py` (Blender as Python module, `pip install bpy`), quick look: `python3 macro.py OUT 50 20 draft` (4 min on two cores), a part at full size: `... 100 24 draft X Y W H NAME`.
-- All pictures: push to a branch `art/...`, `.github/workflows/art.yml` renders 27 parts side by side. Then `gh run download RUN -D DIR`, move all `.exr` into one folder, `python3 compose.py FOLDER ../../res/gui ../../src/Pieces.h`.
+- All pictures: push to a branch `art/...`, `.github/workflows/art.yml` renders 27 parts side by side. Then `gh run download RUN -D DIR`, put the contents of all parts into one folder (keep the `PATCH_x_y_w_h` folders, they say where a part belongs), `python3 compose.py FOLDER ../../res/gui ../../src/Pieces.h`.
 - After moving a drum: `python3 macro.py ../../src/Where.h 100 1 where` first (outlines for the mouse).
 
 ## Learned
