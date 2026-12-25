@@ -24,4 +24,5 @@
 
 ## Open
 - Feedback of the first users.
-- Then marimba, vibraphone, kalimba, tubular bells (measuring tools are ready, VCSL has them).
+- Decided 25.12.2026: KLAPPERSCHLANGE stays drums and gong. Marimba, vibraphone, tubular bells and kalimba do NOT go in here, all four in one picture was too much.
+- Parked, only when asked for: the finished bars (sound, second picture, tests) lie on branch `mallets` (closed PR #2, keep the branch). If ever, then as a plugin of their own that shows one instrument at a time, without the kalimba; name idea HOLZHAMMER, not checked.
