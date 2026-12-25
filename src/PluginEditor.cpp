@@ -35,6 +35,12 @@ void Control::paint(juce::Graphics &g)
     {   /* an inlay of amber in the turned cap, lit from below: it lies in the cap's plane and turns with it */
         juce::Graphics::ScopedSaveState keep(g); g.addTransform(juce::AffineTransform::rotation(juce::degreesToRadians(drawn * 270.0f - 135.0f) - place::lean(x)).scaled(1.0f, place::FLAT).translated(cap));
         { juce::Graphics::ScopedSaveState k2(g); juce::Path disc; disc.addEllipse(-31, -31, 62, 62); g.reduceClipRegion(disc); juce::ColourGradient halo(AMBER.withAlpha(0.42f), 0, -20, AMBER.withAlpha(0.0f), 0, -36, true); halo.addColour(0.45, AMBER.withAlpha(0.17f)); g.setGradientFill(halo); g.fillEllipse(-16, -36, 32, 32); }
+        {   /* traces of use, every cap its own, turning with it: a dull thumb mark, a few hair-thin scratches, dirt in the groove round the pin */
+            juce::Graphics::ScopedSaveState k3(g); juce::Path disc; disc.addEllipse(-30, -30, 60, 60); g.reduceClipRegion(disc); juce::Random r(param * 7919 + 13);
+            for (int i = 0; i < 2; i++) { const float a = r.nextFloat() * 6.28f, d = 10 + 13 * r.nextFloat(), mx = d * std::cos(a), my = d * std::sin(a), m = 9 + 9 * r.nextFloat(); g.setGradientFill(juce::ColourGradient(Colour(0xff2a1a0c).withAlpha(0.13f + 0.17f * r.nextFloat()), mx, my, Colour(0x002a1a0c), mx + m, my, true)); g.fillEllipse(mx - m, my - m, 2 * m, 2 * m); }
+            for (int i = 4 + r.nextInt(6); i > 0; i--) { const float a = r.nextFloat() * 6.28f, d = 10 + 18 * r.nextFloat(), w = r.nextFloat() * 6.28f, l = 3 + 10 * r.nextFloat(), x0 = d * std::cos(a), y0 = d * std::sin(a); g.setColour((r.nextInt(3) ? Colour(0xfffff0cc) : Colour(0xff201206)).withAlpha(0.16f + 0.22f * r.nextFloat())); g.drawLine(x0, y0, x0 + l * std::cos(w), y0 + l * std::sin(w), 0.35f + 0.35f * r.nextFloat()); }
+            const float t = r.nextFloat() * 6.28f; juce::Path dirt; dirt.addCentredArc(0, 0, 9.2f, 9.2f, 0, t, t + 1.5f + 2.5f * r.nextFloat(), true); g.setColour(Colour(0xff1a0f06).withAlpha(0.25f + 0.2f * r.nextFloat())); g.strokePath(dirt, juce::PathStrokeType(1.2f));
+        }
         const juce::Rectangle<float> b(-2.9f, -30.4f, 5.8f, 21.4f); g.setColour(Colour(0xff1b0d04).withAlpha(0.85f)); g.fillRoundedRectangle(b.expanded(0.9f), 1.6f);
         juce::ColourGradient in(Colour(0xffffd9b0), 0, -20, Colour(0xffff9a48), 0, -31, false); in.addColour(0.5, Colour(0xffffc08a)); g.setGradientFill(in); g.fillRoundedRectangle(b, 1.0f);
         g.setGradientFill(juce::ColourGradient(Colour(0xffff8a30).withAlpha(0.55f), 0, -9, Colour(0x00ff8a30), 0, -16, false)); g.fillRoundedRectangle(b, 1.0f); g.setColour(juce::Colours::white.withAlpha(0.30f)); g.fillRect(-0.9f, -28.6f, 1.5f, 17.0f);
@@ -192,7 +198,7 @@ void Scene::paint(juce::Graphics &g)
     for (int d = 0; d <= ks::SEEN; d++) draw(g, pic[(size_t)(LIGHT + d)], shown[d]);
     if (const float k = shown[ks::SEEN_GONG]; k > 0) { draw(g, pic[(size_t)(SWING + two + 2 * a)], k * (1 - f)); draw(g, pic[(size_t)(SWING + two + 2 * (a + 1))], k * f); }
     if (map) { g.setGradientFill(juce::ColourGradient(Colour(0xff050302).withAlpha(0.34f), 0, 540, Colour(0x00050302), 0, 690, false)); g.fillRect(0, 0, 1500, 690); plates(g); }
-    const auto t = tab().toFloat(); const Colour burnt(0xff17100c); if (tabOver || map) { g.setColour(AMBER.withAlpha(0.30f)); g.fillRoundedRectangle(t.reduced(1), 5); }      /* burnt into the hide like the other names */
+    const auto t = tab().toFloat(); const Colour burnt(0xff17100c); if (tabOver || map) { juce::Graphics::ScopedSaveState k(g); g.addTransform(juce::AffineTransform::scale(1.0f, 0.42f, t.getCentreX(), t.getCentreY())); juce::ColourGradient in(Colour(0xffffd08a).withAlpha(map ? 0.75f : 0.50f), t.getCentreX(), t.getCentreY(), AMBER.withAlpha(0.0f), t.getCentreX() + 46, t.getCentreY(), true); in.addColour(0.55, AMBER.withAlpha(map ? 0.42f : 0.26f)); g.setGradientFill(in); g.fillEllipse(t.getCentreX() - 46, t.getCentreY() - 46, 92, 92); }      /* burnt into the hide like the other names */
     g.setColour(burnt.withAlpha(0.88f)); g.drawRoundedRectangle(t.reduced(1.0f), 5, 1.5f); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(18.5f).withExtraKerningFactor(0.06f)); g.setColour(burnt.withAlpha(0.95f)); g.drawText(map ? "CLOSE" : "KEYS", t, juce::Justification::centred, false);
 }
 
@@ -204,7 +210,7 @@ Panel::Panel(KlapperProcessor &p) : proc(p), window(*this), screen(*this)
     auto pearl = [&](int pr, int v, juce::Point<int> at, juce::Rectangle<int> r) { addAndMakeVisible(pearls.add(new Pearl(*this, pr, v, at, r))); };
     pearl(SAG, 0, { 500, 893 }, { 464, 868, 72, 74 }); pearl(TAPE, 0, { 1000, 893 }, { 964, 868, 72, 74 });
     for (int i = 0; i < KNOBS; i++) addAndMakeVisible(controls.add(new Control(*this, rowK[i], (float)col(i))));
-    help.withManual(kManual, "KLAPPERSCHLANGE"); help.setBounds(256, 892, 27, 27); addAndMakeVisible(help); kofi.setBounds(289, 892, 27, 27); addAndMakeVisible(kofi);
+    help.withManual(kManual, "KLAPPERSCHLANGE"); help.setBounds(253, 892, 27, 27); addAndMakeVisible(help); kofi.setBounds(286, 892, 27, 27); addAndMakeVisible(kofi);
     tag = pics::load("swtdr34mztag_png");
     entry.setBounds(NAME.reduced(2, 2)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff17100a)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);

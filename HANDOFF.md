@@ -1,8 +1,8 @@
 # HANDOFF - KLAPPERSCHLANGE (percussion, calculated, no samples)
 
 ## State (25.12.2026)
-- Playable plugin (VST3, AU, LV2, Standalone): timpani, bass drum, taiko, gong, the snake's rattle. Test version for Windows out for playing, PR with labels `test` + `hold`. No release before the okay.
-- Decisions so far: close-up picture without a panel, knobs are the tuning screws of a huge kettle; TAPE is a lamp with four steps like SAG; the lamps' names stand below them; no CLEAN UP switch (automatic, the sustain pedal keeps everything ringing); RATTLE is a proposal, zero by default.
+- Released as 1.0 (VST3, AU, LV2, Standalone): timpani, bass drum, taiko, gong, the snake's rattle. Card and manual are on the homepage.
+- Decisions so far: close-up picture without a panel, knobs are the tuning screws of a huge kettle; TAPE is a lamp with four steps like SAG; the lamps' names stand below them; no CLEAN UP switch (automatic, the sustain pedal keeps everything ringing); RATTLE is zero by default.
 
 ## Code
 - `core/` = shared core of FLUEGELSCHLAG, unchanged. `src/Struck.h` one struck thing, `src/Kit.h` the player (keys, rolls, pedal, hand, mix), `src/Rattle.h` the snake, `src/Measured.h` is written by the tools.
@@ -23,6 +23,5 @@
 - A stroke must never take from what still rings (no resting mallet, no cancelling): `join` and `warm` in `Struck.h`, tested for every drum and pace.
 
 ## Open
-- Sound and picture are liked (25.12.). Feedback on strokes that add up and on RATTLE.
+- Feedback of the first users.
 - Then marimba, vibraphone, kalimba, tubular bells (measuring tools are ready, VCSL has them).
-- Before the release: independent check, manual and card on the homepage, thumbnail.

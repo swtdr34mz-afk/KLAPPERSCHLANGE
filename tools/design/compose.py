@@ -49,8 +49,9 @@ for i in range(7):
     m=Image.new('L',(W,H),0); ImageDraw.Draw(m).polygon([(x*K,y*K) for x,y in O[i]],fill=255); m=np.asarray(m.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(5)))[...,None]/255.; xs=[p[0]*K for p in O[i]]; ys=[p[1]*K for p in O[i]]; x0,x1,y0,y1=max(0,int(min(xs))-8),min(W,int(max(xs))+8),max(0,int(min(ys))-8),min(bh,int(max(ys))+8); piece(f'bent{i}',(bent*m+base*(1-m))[y0:y1,x0:x1],x0,y0)
 def moving(name,vals,x,y,w,h,rest,thr,lit=None):
     b0=base[y*K:(y+h)*K,x*K:(x+w)*K]; e=edge[y*K:(y+h)*K,x*K:(x+w)*K]; one=lambda v: fit(exr(f'{name}_{v}'),w*K,h*K); r=show(one(rest))*e
+    far=lambda n,o,end: np.minimum(np.arange(n)+(1e9 if o==0 else 0),np.arange(n)[::-1]+(1e9 if end else 0)); soft=np.clip(np.minimum(far(w*K,x,x+w==1500)[None],far(h*K,y,y+h==960)[:,None])/36,0,1)[...,None]      # a shadow that leaves the cut-out fades, no edge
     for i,v in enumerate(vals):
-        a=show(one(v))*e; d=cv2.GaussianBlur(np.abs(a-r).max(2),(0,0),2); m=Image.fromarray(((d>thr)*255).astype('uint8')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(2.5)); m=np.asarray(m)[...,None]/255.; a=a*m+b0*(1-m); piece(f'{name}{i}',a,x*K,y*K)
+        a=show(one(v))*e; d=cv2.GaussianBlur(np.abs(a-r).max(2),(0,0),2); m=Image.fromarray(((d>thr)*255).astype('uint8')).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(2.5)); m=np.asarray(m)[...,None]/255.*soft; a=a*m+b0*(1-m); piece(f'{name}{i}',a,x*K,y*K)
         if lit is not None: piece(f'glow{i}',lit(v,a),x*K,y*K,86)
 def glow(v,a):
     if v==0: return G0
