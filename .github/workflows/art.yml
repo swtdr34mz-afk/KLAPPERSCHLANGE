@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: ${{ fromJSON(contains(github.ref, 'art/bars') && '["b_base_0", "b_base_1", "b_base_2", "b_base_3", "b_base_4", "b_base_5", "b_knobs_1", "b_knobs_2", "b_knobs_3", "b_bent", "b_disc", "b_rattle", "b_light_MAR", "b_light_VIB", "b_light_TUB", "b_light_KAL", "b_sway_-3", "b_sway_-1.5", "b_sway_0", "b_sway_1.5", "b_sway_3"]' || '["base_0", "base_1", "base_2", "base_3", "base_4", "base_5", "knobs_1", "knobs_2", "knobs_3", "bent", "light_T0", "light_T1", "light_T2", "light_T3", "light_T4", "light_CASSA", "light_TAIKO", "light_GIANT", "light_GONG", "gong_-6", "gong_-4", "gong_-2", "gong_0", "gong_2", "gong_4", "gong_6", "rattle"]') }}
+        name: [ b_sway_-3, b_sway_-1.5, b_sway_0, b_sway_1.5, b_sway_3 ]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
