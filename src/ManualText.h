@@ -1,0 +1,42 @@
+/* The offline manual of KLAPPERSCHLANGE */
+#pragma once
+#include "SwtdHelp.h"
+
+static const swtd::ManLine kManual[] = {
+    { 'P', "Five timpani, a bass drum, a taiko and a gong at night, closer than you should get. The snake only came for the vibrations.", "" },
+    { 'H', "A sound in 10 seconds", "" },
+    { 'R', "STEP 1 Load it", "Put KLAPPERSCHLANGE on an instrument track. It's under the maker swtdr34mz." },
+    { 'R', "STEP 2 Hit something", "Play a low C, then an octave of keys from C1 up. Or click a drum." },
+    { 'R', "STEP 3 Roll", "Hold a key and push the mod wheel up slowly. Let go when the neighbours knock." },
+    { 'H', "The keys", "" },
+    { 'R', "C1 to B2", "The timpani, two octaves, in tune. (C3 is the middle C here, some hosts call it C4 or C5.)" },
+    { 'R', "Below and above", "The big ones, the same in every octave. C and D: bass drum, two hands. C#: its rim. D#: muted. E and F: taiko, two hands. F#: its rim." },
+    { 'R', "The gong", "G and A: two hands. B: a hard mallet. G#: a hand stops it. A#: a hand on everything." },
+    { 'R', "KEYS", "The button at the bottom of the picture shows all of this on the drums." },
+    { 'H', "Playing live", "" },
+    { 'R', "Mod wheel", "Rolls every key you hold. Higher is louder. Aftertouch does the same, on some keyboards for each key alone." },
+    { 'R', "Pitch wheel", "The pedal of the timpani: up to a fourth up or down, also while they ring." },
+    { 'R', "Sustain pedal", "Everything rings out. Without it a new timpani note stops the ones you have let go, and DAMP does its work." },
+    { 'R', "The mouse", "Click to strike, near the hoop for the rim. Hold to roll, up is louder. Shift: soft. Alt: hard." },
+    { 'H', "The panel", "" },
+    { 'R', "SAG", "A hard chord pulls the level down, then it blooms. Off, light, medium, heavy." },
+    { 'R', "TAPE", "A worn tape machine. Off, light, medium, heavy." },
+    { 'R', "MALLET", "From soft felt to hard wood." },
+    { 'R', "PLACE", "From the usual spot out to the rim." },
+    { 'R', "LIFE", "How much one stroke differs from the next." },
+    { 'R', "ROLL", "Strokes per second." },
+    { 'R', "DAMP", "The hand on the skin when you let go." },
+    { 'R', "DRUMS", "A level for each: bass drum, timpani, taiko, gong. RATTLE lets the snake play along when you roll or hit hard." },
+    { 'R', "HALL and SIZE", "How much canyon, and how long it answers." },
+    { 'R', "VOLUME", "Zero is made so that a whole orchestra pit still fits under your master." },
+    { 'H', "Sounds", "" },
+    { 'R', "The list", "INIT and three to learn from: CANYON STORM, DRY BONES, MOON RITUAL. The rest is yours: turn, press SAVE, show it on Discord." },
+    { 'R', "Section zoom", "Click PLAY, DRUMS or ROOM to look closer. Click again to go back." },
+    { 'R', "Double click", "Brings a knob back to the default value." },
+    { 'H', "Nerd corner", "" },
+    { 'R', "The skins", "Calculated, up to 900 resonances each. One skin per drum that keeps moving when the next stroke comes, so no two strokes are the same." },
+    { 'R', "The gong", "The low tones feed the high ones step by step. That is why it blooms." },
+    { 'R', "Credits", "Measured on recordings of VCSL and VSCO 2 CE by Versilian Studios (CC0). No recording is part of the plugin." },
+    { 'P', "KLAPPERSCHLANGE by swtdr34mz.", "" },
+    { 0, nullptr, nullptr }
+};
