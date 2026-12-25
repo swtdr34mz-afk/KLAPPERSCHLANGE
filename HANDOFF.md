@@ -25,3 +25,9 @@
 ## Open
 - Feedback of the first users.
 - Then marimba, vibraphone, kalimba, tubular bells (measuring tools are ready, VCSL has them).
+
+## In progress on branch `mallets`: marimba, vibraphone, tubular bells, kalimba
+- Sound core done, not yet in the plugin: `src/Mallets.h` (44 notes, numbers only, namespace `ks::mallets`), played by `Struck` (`bar`, `discs()` = vibraphone motor). `Kit` and the panel do not know them yet.
+- Tools: `mallets.py` measures (VCSL, CC0) -> `export_mallets.py` -> `check_mallets.py REF` compares with the recordings -> `demo_mallets.py OUT.mp3` listening example (needs `/tmp/render` from `render.cpp`).
+- Tubes sound an octave below their fourth line; `Thing.note` is the heard pitch. Bars have one stroke per strength (no pairs).
+- Next: okay for the sound, then keys (plan: drums stay below C3, bars from C3 up), motor/pedal controls, panel pictures in the same close-up quality, test version (`test` + `hold`).
