@@ -9,6 +9,8 @@ juce::String ksp::shownAs(int param, float v)
 {
     auto &d = DEF[param];
     if (inSteps(param)) { const char *n[] = { "OFF", "LIGHT", "MEDIUM", "HEAVY" }; return n[juce::jlimit(0, 3, juce::roundToInt(v))]; }
+    if (param == BARS) { const char *n[] = { "OFF", "MARIMBA", "VIBRAPHONE", "TUBULAR BELLS", "KALIMBA" }; return n[juce::jlimit(0, 4, juce::roundToInt(v))]; }
+    if (param == WIDE) return v > 0.5f ? "ON" : "OFF";
     const juce::String u(d.unit);
     if (u == "mix" && v < -39.5f) return "OFF";
     if (u == "dB" || u == "mix") return (v > 0.05f ? "+" : "") + juce::String(std::abs(v) < 0.05f ? 0.0f : v, 1) + " dB";
@@ -24,6 +26,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout KlapperProcessor::layout()
         const juce::ParameterID id { d.id, 1 };
         const juce::String name = juce::String(GROUP[p]) + " " + juce::String(d.name).toLowerCase();
         if (inSteps(p)) { l.add(std::make_unique<juce::AudioParameterChoice>(id, name, juce::StringArray { "off", "light", "medium", "heavy" }, (int)d.def)); continue; }
+        if (p == BARS) { l.add(std::make_unique<juce::AudioParameterChoice>(id, "bars from C3 up", juce::StringArray { "off", "marimba", "vibraphone", "tubular bells", "kalimba" }, (int)d.def)); continue; }
+        if (p == WIDE) { l.add(std::make_unique<juce::AudioParameterBool>(id, "bars on all keys", false)); continue; }
         juce::NormalisableRange<float> r(d.lo, d.hi);
         r.setSkewForCentre(d.mid);
         l.add(std::make_unique<juce::AudioParameterFloat>(id, name, r, d.def, juce::AudioParameterFloatAttributes()
@@ -47,7 +51,8 @@ ks::Settings KlapperProcessor::settings() const
 {
     ks::Settings s; s.mallet = value(MALLET); s.place = value(PLACE); s.life = value(LIFE); s.roll = value(ROLL); s.damp = value(DAMP);
     for (int i = 0; i < ks::GROUPS; i++) { static const int from[] = { CASSA, TIMPANI, TAIKO, GONG }; s.level[i] = juce::Decibels::decibelsToGain(value(from[i]), -39.5f); }
-    s.hall = value(HALL); s.size = value(SIZE); { static const float T[4] = { 0, 0.30f, 0.60f, 1 }; s.tape = T[juce::jlimit(0, 3, juce::roundToInt(value(TAPE)))]; } s.volume = juce::Decibels::decibelsToGain(value(VOL), -30.0f); s.sag = juce::roundToInt(value(SAG)); s.rattle = value(RATTLE); return s;
+    s.hall = value(HALL); s.size = value(SIZE); { static const float T[4] = { 0, 0.30f, 0.60f, 1 }; s.tape = T[juce::jlimit(0, 3, juce::roundToInt(value(TAPE)))]; } s.volume = juce::Decibels::decibelsToGain(value(VOL), -30.0f); s.sag = juce::roundToInt(value(SAG)); s.rattle = value(RATTLE);
+    s.bars = juce::roundToInt(value(BARS)); s.wide = value(WIDE) > 0.5f; s.barLevel = juce::Decibels::decibelsToGain(value(LEVEL), -39.5f); s.motor = value(MOTOR); s.speed = value(SPEED); s.buzz = value(BUZZ); return s;
 }
 void KlapperProcessor::prepareToPlay(double sr, int block)
 {
@@ -70,7 +75,7 @@ void KlapperProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuf
     juce::ScopedNoDenormals nd; tuning.update(); kit.tuned = tuning.semis;
     const int n = buf.getNumSamples();
     if (L.empty()) return;
-    { int a, na, b, nb; fifo.prepareToRead(fifo.getNumReady(), a, na, b, nb); auto take = [&](int from, int count) { for (int i = from; i < from + count; i++) { const auto &t = queue[(size_t)i]; if (t.kind == 1) kit.noteOn(t.key, t.v, t.edge); else if (t.kind == 2) kit.press(t.key, t.v); else kit.noteOff(t.key); } }; take(a, na); take(b, nb); fifo.finishedRead(na + nb); }
+    { int a, na, b, nb; fifo.prepareToRead(fifo.getNumReady(), a, na, b, nb); auto take = [&](int from, int count) { for (int i = from; i < from + count; i++) { const auto &t = queue[(size_t)i]; if (t.bars > 0) { if (t.kind == 1) kit.barClick(t.bars, t.key, t.v); else if (t.kind == 2) kit.barPress(t.bars, t.key, t.v); else kit.barOff(t.bars, t.key); } else if (t.kind == 1) kit.drumOn(t.key, t.v, t.edge); else if (t.kind == 2) kit.press(t.key, t.v); else kit.noteOff(t.key); } }; take(a, na); take(b, nb); fifo.finishedRead(na + nb); }
     kit.set(settings());
     /* in pieces of the buffer's size: a host may send more than it announced, and nothing is allocated here */
     auto out = [&](int from, int to) { while (from < to) { const int c = juce::jmin(to - from, (int)L.size()); kit.render(L.data(), R.data(), c);
@@ -109,6 +114,8 @@ void KlapperProcessor::setStateInformation(const void *data, int size)
             auto t = juce::ValueTree::fromXml(*xml);
             uiScale = (double)t.getProperty("uiScale", 0.0);
             program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString());
+            /* a project from before the bars: the keys from C3 up stay what they were */
+            if (!t.getChildWithProperty("id", DEF[BARS].id).isValid()) { juce::ValueTree q("PARAM"); q.setProperty("id", DEF[BARS].id, nullptr); q.setProperty("value", 0.0f, nullptr); t.appendChild(q, nullptr); }
             midiLearn.load(t, *this); apvts.replaceState(t);
         }
 }
