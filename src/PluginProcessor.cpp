@@ -103,7 +103,7 @@ void KlapperProcessor::setCurrentProgram(int index)
 void KlapperProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
     auto st = apvts.copyState();
-    st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr);
+    st.setProperty("uiScale", uiScale, nullptr); st.setProperty("view", view.load(), nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr);
     midiLearn.save(st, *this);
     if (auto xml = st.createXml()) copyXmlToBinary(*xml, dest);
 }
@@ -112,7 +112,7 @@ void KlapperProcessor::setStateInformation(const void *data, int size)
     if (auto xml = getXmlFromBinary(data, size))
         if (xml->hasTagName(apvts.state.getType())) {
             auto t = juce::ValueTree::fromXml(*xml);
-            uiScale = (double)t.getProperty("uiScale", 0.0);
+            uiScale = (double)t.getProperty("uiScale", 0.0); view = juce::jlimit(0, 1, (int)t.getProperty("view", 0));
             program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString());
             /* a project from before the bars: the keys from C3 up stay what they were */
             if (!t.getChildWithProperty("id", DEF[BARS].id).isValid()) { juce::ValueTree q("PARAM"); q.setProperty("id", DEF[BARS].id, nullptr); q.setProperty("value", 0.0f, nullptr); t.appendChild(q, nullptr); }

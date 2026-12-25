@@ -22,12 +22,12 @@
 
 - A stroke must never take from what still rings (no resting mallet, no cancelling): `join` and `warm` in `Struck.h`, tested for every drum and pace.
 
-## Open
-- Feedback of the first users.
-- Then marimba, vibraphone, kalimba, tubular bells (measuring tools are ready, VCSL has them).
+## The bars (branch `mallets`, waiting for an okay as test version)
+- Marimba, vibraphone, tubular bells, kalimba on the keys from C3 (60) up, parameter `bars` (0 = none: the big drums as in 1.0; projects and own sounds without it load 0), `wide` = on all keys, `level`, `motor`, `speed`, `buzz`. The view (DRUMS | BARS) is kept in the project, not a parameter.
+- Sound: `tools/mallets.py` measures (VCSL, CC0) -> `export_mallets.py` -> `src/Mallets.h`; `check_mallets.py REF` compares, `demo_mallets.py` plays. `Struck` (`bar`, `discs()`), `Kit::Bar`, `src/Buzz.h`. Tubes sound an octave below their fourth line.
+- Picture: `tools/design/bars.py` is run by `macro.py` when `VIEW=bars`; push to a branch `art/bars...` renders its parts (names `b_...`), `compose_bars.py FOLDER ../../res/gui ../../src/BarsPieces.h`; after moving something first `VIEW=bars python3 macro.py ../../src/BarsWhere.h 100 1 where`. The letters on the marimba were rendered later as PATCH folders, a full run contains them.
+- `Bench` in the editor: 48 lights (yellow, red when they die down), `bpush` trembling bars, `bsway` bells, `bdisc` the turning disc.
 
-## In progress on branch `mallets`: marimba, vibraphone, tubular bells, kalimba
-- Sound core done, not yet in the plugin: `src/Mallets.h` (44 notes, numbers only, namespace `ks::mallets`), played by `Struck` (`bar`, `discs()` = vibraphone motor). `Kit` and the panel do not know them yet.
-- Tools: `mallets.py` measures (VCSL, CC0) -> `export_mallets.py` -> `check_mallets.py REF` compares with the recordings -> `demo_mallets.py OUT.mp3` listening example (needs `/tmp/render` from `render.cpp`).
-- Tubes sound an octave below their fourth line; `Thing.note` is the heard pitch. Bars have one stroke per strength (no pairs).
-- Next: okay for the sound, then keys (plan: drums stay below C3, bars from C3 up), motor/pedal controls, panel pictures in the same close-up quality, test version (`test` + `hold`).
+## Open
+- His okay for the bars, then: independent check, homepage picture + manual (`content.py`), release.
+- Not tried: a real DAW, a real Mac.

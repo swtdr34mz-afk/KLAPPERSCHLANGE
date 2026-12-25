@@ -52,7 +52,7 @@ def nameplate(e,kind,t,x,y,z,w,rot=(0,0,0),size=.150,h=.27):
     q=empty((x,y,z),rot,e); link(cube(w,h,.035,platem,.012),'plate',None,(0,0,0),par=q); [screwhead((sg*(w/2-.055),0,.018),.024,chrome,q) for sg in (-1,1)]
     f=fonts.setdefault('Barlow-Bold',bpy.data.fonts.load(D+'Barlow-Bold.ttf')); c=bpy.data.curves.new('n','FONT'); c.body=t; c.font=f; c.size=size; c.space_character=1.03; c.align_x='CENTER'; c.align_y='CENTER'; c.extrude=.001; c.materials.append(dark); o=bpy.data.objects.new('n',c); C.sc.collection.objects.link(o); o.parent=q; o.location=(0,-.004,.0185); room=w-.20; bpy.context.view_layer.update(); k=min(1.,room/max(.01,o.dimensions.x)); o.scale=(k,1,1); PLATE[kind]=(q,[(-w/2,-h/2,0),(w/2,-h/2,0),(w/2,h/2,0),(-w/2,h/2,0)]); return q
 PUSH=-.040 if BENT else 0.
-inlay=mat('inlay',(.62,.40,.16),.34,.85,rvar=.08)
+inlay=mat('inlay',(.72,.56,.33),.42,0,rvar=.08)
 cutm=mat('cut',(.045,.045,.050),.45,.6,rvar=.05)
 def keys(kind,e,m,pitch,w,h,rt,Ln,La,zup,gap,arch,ends):
     """two rows of bars as on a keyboard, on cords between posts; local x: along the row, y: away from the player"""

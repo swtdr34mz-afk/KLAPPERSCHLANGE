@@ -29,9 +29,9 @@ inline const std::vector<Preset> &presets()
 {
     static const std::vector<Preset> p {
         { "INIT", {} },
-        { "CANYON STORM", { { MALLET, 0.22f }, { LIFE, 1.2f }, { CASSA, 1.5f }, { TAIKO, 1 }, { GONG, 1 }, { HALL, 0.80f }, { SIZE, 5.2f }, { TAPE, 1 }, { RATTLE, 0.36f } } },
-        { "DRY BONES", { { MALLET, 0.45f }, { PLACE, 0.22f }, { ROLL, 14 }, { DAMP, 0.38f }, { GONG, -4 }, { HALL, 0.10f }, { SIZE, 0.9f }, { TAPE, 1 }, { RATTLE, 0.55f } } },
-        { "MOON RITUAL", { { MALLET, -0.65f }, { LIFE, 1.45f }, { ROLL, 9 }, { TAIKO, -3 }, { GONG, 2.5f }, { HALL, 0.72f }, { SIZE, 7.5f } } } };
+        { "CANYON STORM", { { MALLET, 0.22f }, { LIFE, 1.2f }, { CASSA, 1.5f }, { TAIKO, 1 }, { GONG, 1 }, { HALL, 0.80f }, { SIZE, 5.2f }, { TAPE, 1 }, { RATTLE, 0.36f }, { BARS, 3 } } },
+        { "DRY BONES", { { MALLET, 0.45f }, { PLACE, 0.22f }, { ROLL, 14 }, { DAMP, 0.38f }, { GONG, -4 }, { HALL, 0.10f }, { SIZE, 0.9f }, { TAPE, 1 }, { RATTLE, 0.55f }, { BARS, 1 }, { BUZZ, 0.42f } } },
+        { "MOON RITUAL", { { MALLET, -0.65f }, { LIFE, 1.45f }, { ROLL, 9 }, { TAIKO, -3 }, { GONG, 2.5f }, { HALL, 0.72f }, { SIZE, 7.5f }, { BARS, 2 }, { MOTOR, 0.78f }, { SPEED, 3.2f } } } };
     return p;
 }
 }
@@ -70,7 +70,7 @@ public:
     void play(const Touch &t) { int a, na, b, nb; fifo.prepareToWrite(1, a, na, b, nb); if (na > 0) { queue[(size_t)a] = t; fifo.finishedWrite(1); } }
     juce::String userName() const { const juce::ScopedLock l(nameLock); return user; }      /* the player's own sound that is loaded, else empty */
     void setUserName(const juce::String &n) { const juce::ScopedLock l(nameLock); user = n; }
-    double uiScale = 0.0;
+    double uiScale = 0.0; std::atomic<int> view { 0 };      /* which picture was open: the drums, the bars */
     std::atomic<int> program { 0 };
     juce::AudioProcessorValueTreeState apvts;
 private:

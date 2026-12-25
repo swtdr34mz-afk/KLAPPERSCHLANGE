@@ -30,7 +30,7 @@ inline juce::String save(KlapperProcessor &p, juce::String name, const juce::Str
 inline bool load(KlapperProcessor &p, const juce::String &name)
 {
     const auto x = juce::parseXML(file(name)); if (x == nullptr || !x->hasTagName("KLAPPER")) return false;
-    for (int i = 0; i < ksp::NPARAM; i++) if (ksp::ofTheSound(i)) { auto *q = p.param(i); double v = x->getDoubleAttribute(ksp::DEF[i].id, ksp::DEF[i].def); if (!std::isfinite(v)) v = ksp::DEF[i].def; q->setValueNotifyingHost(q->convertTo0to1(juce::jlimit(ksp::DEF[i].lo, ksp::DEF[i].hi, (float)v))); }
+    for (int i = 0; i < ksp::NPARAM; i++) if (ksp::ofTheSound(i)) { auto *q = p.param(i); double v = x->getDoubleAttribute(ksp::DEF[i].id, i == ksp::BARS ? 0.0 : (double)ksp::DEF[i].def);      /* (a sound from before the bars: the big drums stay on the high keys) */ if (!std::isfinite(v)) v = ksp::DEF[i].def; q->setValueNotifyingHost(q->convertTo0to1(juce::jlimit(ksp::DEF[i].lo, ksp::DEF[i].hi, (float)v))); }
     p.setUserName(name); return true;
 }
 }

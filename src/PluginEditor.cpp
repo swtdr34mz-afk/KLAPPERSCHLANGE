@@ -8,6 +8,8 @@
 #include "ManualText.h"
 #include "Where.h"
 #include "Pieces.h"
+#include "BarsWhere.h"
+#include "BarsPieces.h"
 using namespace ks_ui; using namespace ksp; using juce::Colour;
 
 /* the layout is that of tools/design/macro.py */
@@ -15,6 +17,7 @@ namespace {
 const Colour AMBER(0xffffa94a), INK(0xffffc98a);      /* one light for everything that shines: the embers in the drums */
 constexpr int KNOBS = 13;
 constexpr int rowK[KNOBS] = { MALLET, PLACE, LIFE, ROLL, DAMP, CASSA, TIMPANI, TAIKO, GONG, RATTLE, HALL, SIZE, VOL };
+constexpr int rowB[KNOBS] = { MALLET, PLACE, LIFE, ROLL, DAMP, LEVEL, MOTOR, SPEED, BUZZ, RATTLE, HALL, SIZE, VOL };      /* the same screws in front of the bars */
 constexpr int col(int i) { return (int)(50 + 1400.0 / KNOBS * (i + 0.5) + 0.5); }
 const juce::Rectangle<int> DISPLAY(1124, 889, 292, 33), PREV(1124, 889, 34, 33), NEXT(1382, 889, 34, 33), SAVE(1332, 889, 50, 33), NAME(1158, 889, 174, 33), BRASS(78, 889, 244, 33);
 }
@@ -181,42 +184,170 @@ void Scene::plates(juce::Graphics &g)      /* which key strikes what */
         for (int i = 0; i < t.size(); i++) { g.setColour(i == 0 ? INK : INK.withAlpha(0.78f)); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(i == 0 ? 20.0f : 16.5f).withExtraKerningFactor(0.03f)); g.drawText(t[i], juce::Rectangle<float>(r.getX(), r.getY() + 6.5f + 20.0f * (float)i, w, 20.0f), juce::Justification::centred, false); } };
     static const int from[6] = { 36, 41, 46, 51, 56, 60 }; static const juce::Point<float> on[5] = { { 160, 470 }, { 470, 270 }, { 790, 460 }, { 1092, 300 }, { 1318, 500 } }; for (int i = 0; i < 5; i++) plate(on[i], { keyName(from[i]) + " - " + keyName(from[i + 1] - 1) }, 128);
     plate(middle[ks::SEEN_CASSA], { "C   D", "C#  RIM", "D#  MUTED" }, 128); plate(middle[ks::SEEN_TAIKO], { "E   F", "F#  RIM" }, 128); plate({ middle[ks::SEEN_GONG].x, 100 }, { "G   A", "B  HARD MALLET", "G#  STOP" }, 150);
-    plate({ 750, 588 }, { "THE BIG ONES: THE SAME KEYS IN EVERY OCTAVE BELOW C1 AND ABOVE B2", "MOD WHEEL  ROLL     PITCH WHEEL  PEDAL     A#  STOP ALL" }, 640);
+    static const char *const lies[ks::BARS] = { "", "MARIMBA", "VIBRAPHONE", "TUBULAR BELLS", "KALIMBA" }; const int up = juce::jlimit(0, 4, juce::roundToInt(panel.proc.value(BARS))); const juce::String play = "MOD WHEEL  ROLL     PITCH WHEEL  PEDAL     A#  STOP ALL";
+    if (up == 0) plate({ 750, 588 }, { "THE BIG ONES: THE SAME KEYS IN EVERY OCTAVE BELOW C1 AND ABOVE B2", play }, 640);
+    else if (panel.proc.value(WIDE) > 0.5f) plate({ 750, 588 }, { juce::String(lies[up]) + " LIES ON ALL KEYS NOW", "TO CHANGE IT:  BARS, THEN KEYS" }, 640);
+    else plate({ 750, 588 }, { "THE BIG ONES: THE SAME KEYS IN EVERY OCTAVE BELOW C1", play + "     FROM C3 UP  " + lies[up] }, 640);
 }
 void Scene::paint(juce::Graphics &g)
 {
     const auto &look = panel.look(); if (!look.all.isValid() || pic.empty()) { g.fillAll(Colour(0xff0b0806)); return; }
     const auto whole = getLocalBounds().toFloat(); g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.setOpacity(1); g.drawImage(look.all, whole);
     for (int d = 0; d < 7; d++) draw(g, pic[(size_t)(BENT + d)], bentShown[d]);
-    for (int k = 0; k < KNOBS; k++) {      /* sixty teeth, four pictures within one: the knurl runs under the finger while light and wear stay where they are */
-        const int t = juce::roundToInt(panel.proc.param(rowK[k])->getValue() * 180.0f) % 4; if (t == 0 || !g.getClipBounds().intersects(around(k))) continue;
-        juce::Graphics::ScopedSaveState keep(g); g.reduceClipRegion(place::screw((float)col(k))); g.setOpacity(1); g.drawImage(look.screws[t - 1], juce::Rectangle<float>(0, 600, 1500, 200)); }
-    { const auto m = BRASS.toFloat(); g.setGradientFill(juce::ColourGradient(Colour(0xff14110f), m.getCentreX(), m.getCentreY(), Colour(0xff090706), m.getX(), m.getY(), true)); g.fillRoundedRectangle(m, 3); if (panel.tag.isValid()) { g.setOpacity(0.86f); g.drawImage(panel.tag, juce::Rectangle<float>(m.getX() + 10, m.getY() + 4.5f, 156, 24), juce::RectanglePlacement::centred); g.setOpacity(1.0f); } }
+    panel.front(g, tabOver, map);
     const float at = (angleShown + 6) * 0.5f; const int a = juce::jlimit(0, 5, (int)at); const float f = at - (float)a; const int two = GLOW - SWING;      /* the pictures lie in pairs: the gong, its light */
     if (angleShown != 0) { draw(g, pic[(size_t)(SWING + 2 * a)], 1); draw(g, pic[(size_t)(SWING + 2 * (a + 1))], f); }
     if (shakeShown != 0) { static const float R[5] = { -9, -4, 0, 4, 9 }; int i = 0; while (i < 3 && shakeShown > R[i + 1]) i++; draw(g, pic[(size_t)(RATTLE + i)], 1); draw(g, pic[(size_t)(RATTLE + i + 1)], (shakeShown - R[i]) / (R[i + 1] - R[i])); }
     for (int d = 0; d <= ks::SEEN; d++) draw(g, pic[(size_t)(LIGHT + d)], shown[d]);
     if (const float k = shown[ks::SEEN_GONG]; k > 0) { draw(g, pic[(size_t)(SWING + two + 2 * a)], k * (1 - f)); draw(g, pic[(size_t)(SWING + two + 2 * (a + 1))], k * f); }
     if (map) { g.setGradientFill(juce::ColourGradient(Colour(0xff050302).withAlpha(0.34f), 0, 540, Colour(0x00050302), 0, 690, false)); g.fillRect(0, 0, 1500, 690); plates(g); }
-    const auto t = tab().toFloat(); const Colour burnt(0xff17100c); if (tabOver || map) { juce::Graphics::ScopedSaveState k(g); g.addTransform(juce::AffineTransform::scale(1.0f, 0.42f, t.getCentreX(), t.getCentreY())); juce::ColourGradient in(Colour(0xffffd08a).withAlpha(map ? 0.75f : 0.50f), t.getCentreX(), t.getCentreY(), AMBER.withAlpha(0.0f), t.getCentreX() + 46, t.getCentreY(), true); in.addColour(0.55, AMBER.withAlpha(map ? 0.42f : 0.26f)); g.setGradientFill(in); g.fillEllipse(t.getCentreX() - 46, t.getCentreY() - 46, 92, 92); }      /* burnt into the hide like the other names */
-    g.setColour(burnt.withAlpha(0.88f)); g.drawRoundedRectangle(t.reduced(1.0f), 5, 1.5f); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(18.5f).withExtraKerningFactor(0.06f)); g.setColour(burnt.withAlpha(0.95f)); g.drawText(map ? "CLOSE" : "KEYS", t, juce::Justification::centred, false);
 }
 
-Panel::Panel(KlapperProcessor &p) : proc(p), window(*this), screen(*this)
+/* sixty screws' teeth, the maker's brass, KEYS: in front of both pictures. The names over the drums cover nothing here, so it can all be drawn before them */
+void Panel::front(juce::Graphics &g, bool tabOver, bool map)
+{
+    const auto &look = this->look();
+    for (int k = 0; k < KNOBS; k++) {      /* sixty teeth, four pictures within one: the knurl runs under the finger while light and wear stay where they are */
+        const int t = juce::roundToInt(proc.param((bars ? rowB : rowK)[k])->getValue() * 180.0f) % 4; if (t == 0 || !g.getClipBounds().intersects(Scene::around(k))) continue;
+        juce::Graphics::ScopedSaveState keep(g); g.reduceClipRegion(place::screw((float)col(k))); g.setOpacity(1); g.drawImage(look.screws[t - 1], juce::Rectangle<float>(0, 600, 1500, 200)); }
+    { const auto m = BRASS.toFloat(); g.setGradientFill(juce::ColourGradient(Colour(0xff14110f), m.getCentreX(), m.getCentreY(), Colour(0xff090706), m.getX(), m.getY(), true)); g.fillRoundedRectangle(m, 3); if (tag.isValid()) { g.setOpacity(0.86f); g.drawImage(tag, juce::Rectangle<float>(m.getX() + 10, m.getY() + 4.5f, 156, 24), juce::RectanglePlacement::centred); g.setOpacity(1.0f); } }
+    const auto t = Scene::tab().toFloat(); const Colour burnt(0xff17100c); if (tabOver || map) { juce::Graphics::ScopedSaveState k(g); g.addTransform(juce::AffineTransform::scale(1.0f, 0.42f, t.getCentreX(), t.getCentreY())); juce::ColourGradient in(Colour(0xffffd08a).withAlpha(map ? 0.75f : 0.50f), t.getCentreX(), t.getCentreY(), AMBER.withAlpha(0.0f), t.getCentreX() + 46, t.getCentreY(), true); in.addColour(0.55, AMBER.withAlpha(map ? 0.42f : 0.26f)); g.setGradientFill(in); g.fillEllipse(t.getCentreX() - 46, t.getCentreY() - 46, 92, 92); }      /* burnt into the hide like the other names */
+    g.setColour(burnt.withAlpha(0.88f)); g.drawRoundedRectangle(t.reduced(1.0f), 5, 1.5f); g.setFont(juce::Font(juce::FontOptions(face)).withHeight(18.5f).withExtraKerningFactor(0.06f)); g.setColour(burnt.withAlpha(0.95f)); g.drawText(map ? "CLOSE" : "KEYS", t, juce::Justification::centred, false);
+}
+
+/* ---- the bars */
+namespace {
+const char *const BAR[ks::BARS] = { "", "MARIMBA", "VIBRAPHONE", "TUBULAR BELLS", "KALIMBA" }; const char *const NOTE[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+inline bool sharpNote(int n) { return n == 1 || n == 3 || n == 6 || n == 8 || n == 10; }
+}
+Bench::Bench(Panel &p) : panel(p)
+{
+    setOpaque(true); int i = 0; for (auto &q : BAR_PIECE) { const juce::String n(q.name); if (n == "bl000_jpg") LIGHT = i; if (n == "bpush_jpg") PUSH = i; if (n == "bsway0_jpg") SWAY = i; if (n == "bdisc0_jpg") DISC = i; if (n == "brattle0_jpg") RATTLE = i; i++; }
+    for (int k = 0; k < 4; k++) for (int n = 0; n < 12; n++) { juce::Point<float> sum; for (int c = 0; c < 4; c++) { const juce::Point<float> at(BAR_AT[k][n][c][0], BAR_AT[k][n][c][1]); if (c == 0) outline[k][n].startNewSubPath(at); else outline[k][n].lineTo(at); sum += at; } outline[k][n].closeSubPath(); centre[k][n] = sum / 4.0f; seen[k][n] = panel.proc.drums().barHits[k + 1][n].load(); }
+    for (int n = 0; n < 12; n++) { const auto b = outline[2][n].getBounds(); strip[n].addRectangle(b.getCentreX() - 25.3f, 0, 50.6f, 330); }
+    for (auto &c : centre[2]) c.y = 110;
+}
+void Bench::fit(int w, int h)
+{
+    size = (double)w; const float s = (float)w / 1500.0f; const int n = (int)std::size(BAR_PIECE); std::vector<juce::Image> made_((size_t)n), red((size_t)n); juce::ignoreUnused(h);
+    pics::each(n, [&](int i) { const auto &q = BAR_PIECE[i]; const auto a = pics::sized(q.name, juce::jmax(1, juce::roundToInt(q.w * s)), juce::jmax(1, juce::roundToInt(q.h * s))); if (q.name[1] != 'l') { made_[(size_t)i] = pics::image(a); return; } made_[(size_t)i] = lightOf(a); auto dim = a; for (size_t o = 0; o + 2 < dim.p.size(); o += 3) { const float m = (float)juce::jmax(dim.p[o], dim.p[o + 1], dim.p[o + 2]) / 255.0f, v = 255.0f * std::pow(m, 1.25f); dim.p[o] = (uint8_t)(0.86f * v); dim.p[o + 1] = (uint8_t)((0.16f + 0.20f * m) * v); dim.p[o + 2] = (uint8_t)(0.03f * v); } red[(size_t)i] = lightOf(dim); });
+    pic.clear(); for (int i = 0; i < n; i++) pic.push_back({ pics::finished(made_[(size_t)i]), { BAR_PIECE[i].x, BAR_PIECE[i].y, BAR_PIECE[i].w, BAR_PIECE[i].h }, red[(size_t)i].isValid() ? pics::finished(red[(size_t)i]) : juce::Image() }); repaint();
+}
+Bench::Bar Bench::who(juce::Point<float> p) const
+{
+    if (p.y > place::rim(p.x) - 54) return {};
+    for (int k : { 3, 1, 0, 2 }) for (int turn = 0; turn < 2; turn++) for (int n = 0; n < 12; n++) if (sharpNote(n) == ((turn == 0) != (k == 2)) && outline[k][n].contains(p)) return { k + 1, n };
+    return {};
+}
+int Bench::plateAt(juce::Point<float> p) const
+{
+    for (int k = 0; k < 4; k++) { juce::Path q; for (int c = 0; c < 4; c++) { const juce::Point<float> at(PLATE_AT[k][c][0], PLATE_AT[k][c][1]); if (c == 0) q.startNewSubPath(at); else q.lineTo(at); } q.closeSubPath(); if (q.contains(p) || p.getDistanceFrom({ JEWEL_AT[k][0], JEWEL_AT[k][1] }) < 17) return k + 1; }
+    return 0;
+}
+void Bench::choose(int kind)
+{
+    auto *p = panel.proc.param(BARS); const int now = juce::roundToInt(panel.proc.value(BARS)), to = now == kind ? 0 : kind; swtd::gestureTouch(this, p); p->setValueNotifyingHost(p->convertTo0to1((float)to)); panel.say(to == 0 ? "NONE: THE BIG DRUMS" : BAR[to], 1600);
+}
+void Bench::touch(int kind, float v) const { panel.proc.play({ kind, heldKey, v, 0, held.kind }); }
+void Bench::mouseMove(const juce::MouseEvent &e)
+{
+    const bool t = Scene::tab().contains(e.getPosition()); if (t != tabOver) { tabOver = t; repaint(Scene::tab().expanded(4)); }
+    overPlate = t ? 0 : plateAt(e.position); const Bar h = t || overPlate > 0 ? Bar() : who(e.position); setMouseCursor(t || overPlate > 0 || h.kind > 0 || (map && wide().contains(e.getPosition())) ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+    if (overPlate > 0) panel.say(BAR[overPlate], 900); else if (!(h == hover) && h.kind > 0) panel.say(juce::String(BAR[h.kind]) + "   " + NOTE[h.note], 900);
+    hover = h;
+}
+void Bench::mouseExit(const juce::MouseEvent &) { hover = {}; overPlate = 0; if (tabOver) { tabOver = false; repaint(Scene::tab().expanded(4)); } }
+void Bench::mouseDown(const juce::MouseEvent &e)
+{
+    panel.done(false); if (Scene::tab().contains(e.getPosition())) { keys(!map); return; }
+    if (map && wide().contains(e.getPosition())) { auto *p = panel.proc.param(WIDE); if (e.mods.isPopupMenu()) { swtd::MidiLearn::showMenuFor(*this, p); return; } swtd::gestureTouch(this, p); p->setValueNotifyingHost(p->getValue() > 0.5f ? 0.0f : 1.0f); repaint(); return; }
+    if (const int k = plateAt(e.position); k > 0) { if (e.mods.isPopupMenu()) swtd::MidiLearn::showMenuFor(*this, panel.proc.param(BARS)); else choose(k); return; }
+    if (e.mods.isPopupMenu()) return;
+    held = who(e.position); if (held.kind == 0) return;
+    if (const int now = juce::roundToInt(panel.proc.value(BARS)); now != 0 && now != held.kind) choose(held.kind);      /* what one plays lies on the keys too */
+    const int oct = panel.proc.drums().lastOct[held.kind].load(); heldKey = (oct > 0 ? oct : 5) * 12 + held.note; heldFor = 0; downY = e.y; press = 0.45f; touch(1, e.mods.isShiftDown() ? 0.42f : e.mods.isAltDown() || e.mods.isCtrlDown() ? 1.0f : 0.76f);
+}
+void Bench::mouseDrag(const juce::MouseEvent &e) { if (held.kind > 0) press = juce::jlimit(0.06f, 1.0f, 0.45f + (float)(downY - e.y) / 220.0f); }
+void Bench::mouseUp(const juce::MouseEvent &) { if (held.kind > 0) touch(0, 0); held = {}; }
+bool Bench::still() const { for (int k = 0; k < 4; k++) for (int n = 0; n < 12; n++) if (shown[k][n] > 0 || bentShown[k][n] > 0) return false; for (float x : swingShown) if (x != 0) return false; return shakeShown == 0; }
+void Bench::step(float dt)
+{
+    const auto &kit = panel.proc.drums(); auto area = [&](int i) { return pic.empty() ? getLocalBounds() : pic[(size_t)i].at.getSmallestIntegerContainer().expanded(1); };
+    if (held.kind > 0) { heldFor += dt; if (heldFor > 0.28f) touch(2, press); }
+    phase += dt * 82.0f; if (phase > 628.0f) phase -= 628.318f;
+    for (int k = 0; k < 4; k++) for (int n = 0; n < 12; n++) {
+        const bool h = hover == Bar { k + 1, n }; const float to = juce::jmax(juce::jlimit(0.0f, 1.0f, std::pow(kit.barGlow[k + 1][n].load() * 0.34f, 0.55f)) - 0.035f, h ? 0.10f : 0.0f); auto &q = glow[k][n]; q += (to - q) * juce::jmin(1.0f, dt * (to > q ? 60.0f : 11.0f)); if (q < 0.006f && to <= 0) q = 0;
+        if (std::abs(q - shown[k][n]) > 0.005f || (q == 0 && shown[k][n] != 0)) { shown[k][n] = q; repaint(area(LIGHT + k * 12 + n)); }
+        if (k != 2) { const float a = juce::jmax(0.0f, q - (h ? 0.10f : 0.0f)); auto &b = bent[k][n]; b = a < 0.10f ? 0.0f : juce::jmin(1.0f, a * 1.2f) * (0.5f + 0.5f * std::sin(phase * (1.0f + 0.03f * (float)n))); if (std::abs(b - bentShown[k][n]) > 0.03f || (b == 0 && bentShown[k][n] != 0)) { bentShown[k][n] = b; repaint(outline[k][n].getBounds().getSmallestIntegerContainer().expanded(4)); } }
+        if (const int c = kit.barHits[k + 1][n].load(); c != seen[k][n]) { seen[k][n] = c; if (k == 2) speed[n] -= 14.0f; } }
+    /* a bell hangs on its cord: a slow pendulum */
+    for (int n = 0; n < 12; n++) { auto &a = swing[n]; auto &v = speed[n]; v += (-a * 46.0f - v * 1.1f) * dt; a = juce::jlimit(-3.0f, 3.0f, a + v * dt); if (std::abs(a) < 0.03f && std::abs(v) < 0.2f) a = v = 0; if (std::abs(a - swingShown[n]) > 0.02f || (a == 0 && swingShown[n] != 0)) { swingShown[n] = a; repaint(strip[n].getBounds().getSmallestIntegerContainer().expanded(1)); } }
+    /* the disc turns as long as the motor runs */
+    if (panel.proc.value(MOTOR) > 0.01f && panel.proc.value(SPEED) > 0) { const float t = kit.turn.load(); if (std::abs(t - turnShown) > 0.004f) { turnShown = t; repaint(area(DISC)); } } else if (turnShown > 0) { turnShown = 0; repaint(area(DISC)); }
+    for (int k = 0; k < 4; k++) { const float to = juce::roundToInt(panel.proc.value(BARS)) == k + 1 ? 1.0f : overPlate == k + 1 ? 0.35f : 0.0f; auto &q = lamp[k]; q += (to - q) * juce::jmin(1.0f, dt * 14); if (std::abs(q - to) < 0.01f) q = to; if (std::abs(q - lampShown[k]) > 0.004f) { lampShown[k] = q; repaint(juce::Rectangle<float>(60, 60).withCentre({ JEWEL_AT[k][0], JEWEL_AT[k][1] }).getSmallestIntegerContainer()); } }
+    if (const float s = panel.window.rattleNow(); std::abs(s - shakeShown) > 0.05f) { shakeShown = s; repaint(area(RATTLE)); }
+}
+void Bench::draw(juce::Graphics &g, const Pic &p, float k) const { if (k > 0.003f && g.getClipBounds().toFloat().intersects(p.at)) { g.setOpacity(juce::jmin(1.0f, k)); g.drawImageTransformed(p.im, juce::AffineTransform::scale(p.at.getWidth() / (float)p.im.getWidth(), p.at.getHeight() / (float)p.im.getHeight()).translated(p.at.getX(), p.at.getY())); } }
+void Bench::plates(juce::Graphics &g)
+{
+    auto plate = [&](juce::Rectangle<float> r, const juce::StringArray &t, bool bright) { g.setColour(Colour(0xff0a0705).withAlpha(0.90f)); g.fillRoundedRectangle(r, 6); g.setColour(AMBER.withAlpha(bright ? 1.0f : 0.75f)); g.drawRoundedRectangle(r.reduced(0.7f), 5.4f, bright ? 1.8f : 1.1f);
+        for (int i = 0; i < t.size(); i++) { g.setColour(i == 0 ? INK : INK.withAlpha(0.78f)); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(i == 0 ? 20.0f : 16.5f).withExtraKerningFactor(0.03f)); g.drawText(t[i], juce::Rectangle<float>(r.getX(), r.getY() + (r.getHeight() - 20.0f * (float)t.size()) / 2 + 20.0f * (float)i, r.getWidth(), 20.0f), juce::Justification::centred, false); } };
+    static const juce::Point<float> on[4] = { { 330, 300 }, { 1190, 460 }, { 1160, 130 }, { 747, 470 } }; const int now = juce::roundToInt(panel.proc.value(BARS)); const bool all = panel.proc.value(WIDE) > 0.5f;
+    for (int k = 0; k < 4; k++) { const int lo = all ? ks::BAR_LOW[k + 1] : juce::jmax(ks::SPLIT, ks::BAR_LOW[k + 1]); plate(juce::Rectangle<float>(190, 58).withCentre(on[k]), { BAR[k + 1], keyName(lo) + " - " + keyName(ks::BAR_HIGH[k + 1]) }, now == k + 1); }
+    plate(wide().toFloat(), { all ? "BARS ON ALL KEYS:  ON" : "BARS ON ALL KEYS:  OFF" }, all);
+    plate({ 430, 564, 640, 54 }, { all ? "THE CHOSEN ONE LIES ON EVERY KEY" : "BELOW C3 THE DRUMS, FROM C3 UP THE CHOSEN ONE", "MOD WHEEL  ROLL     SUSTAIN PEDAL  LETS IT RING     CLICK A BRASS PLATE TO CHOOSE" }, false);
+}
+void Bench::paint(juce::Graphics &g)
+{
+    const auto &look = panel.look(); if (!look.all.isValid() || pic.empty()) { g.fillAll(Colour(0xff0b0806)); return; }
+    const auto whole = getLocalBounds().toFloat(); g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality); g.setOpacity(1); g.drawImage(look.all, whole);
+    for (int n = 0; n < 12; n++) if (swingShown[n] != 0 && g.getClipBounds().toFloat().intersects(strip[n].getBounds())) { juce::Graphics::ScopedSaveState keep(g); g.reduceClipRegion(strip[n].getBounds().getSmallestIntegerContainer()); const float at = (swingShown[n] + 3) / 1.5f; const int a = juce::jlimit(0, 3, (int)at); draw(g, pic[(size_t)(SWAY + a)], 1); draw(g, pic[(size_t)(SWAY + a + 1)], at - (float)a); }
+    for (int turn = 0; turn < 2; turn++) for (int k : { 0, 1, 3 }) for (int n = 0; n < 12; n++) if (sharpNote(n) == (turn == 1) && bentShown[k][n] > 0 && g.getClipBounds().toFloat().intersects(outline[k][n].getBounds())) { juce::Graphics::ScopedSaveState keep(g); g.reduceClipRegion(outline[k][n]); draw(g, pic[(size_t)PUSH], bentShown[k][n]); }
+    panel.front(g, tabOver, map);
+    if (turnShown > 0) { const float at = turnShown * 8.0f; const int a = juce::jlimit(0, 7, (int)at); draw(g, pic[(size_t)(DISC + a)], 1); draw(g, pic[(size_t)(DISC + (a + 1) % 8)], at - (float)a); }
+    if (shakeShown != 0) { static const float R[5] = { -9, -4, 0, 4, 9 }; int i = 0; while (i < 3 && shakeShown > R[i + 1]) i++; draw(g, pic[(size_t)(RATTLE + i)], 1); draw(g, pic[(size_t)(RATTLE + i + 1)], (shakeShown - R[i]) / (R[i + 1] - R[i])); }
+    for (int k = 0; k < 4; k++) for (int n = 0; n < 12; n++) if (const float v = shown[k][n]; v > 0) {      /* bright it is yellow, dying down it is red */
+        const auto &p = pic[(size_t)(LIGHT + k * 12 + n)]; const float u = juce::jlimit(0.0f, 1.0f, (v - 0.16f) / 0.50f), hot = u * u * (3 - 2 * u); draw(g, { p.ember, p.at, {} }, juce::jmin(1.0f, v * 1.9f) * (1 - hot)); draw(g, p, hot * juce::jmin(1.0f, 0.55f + 0.45f * v)); }
+    for (int k = 0; k < 4; k++) if (const float l = lampShown[k]; l > 0.01f) {      /* the stone over the name: an ember behind dark glass */
+        const float x = JEWEL_AT[k][0], y = JEWEL_AT[k][1]; juce::Graphics::ScopedSaveState keep(g); g.addTransform(juce::AffineTransform::scale(1.0f, k == 3 ? 0.92f : k == 2 ? 1.0f : 0.72f, x, y));
+        juce::ColourGradient halo(AMBER.withAlpha(0.42f * l), x, y, AMBER.withAlpha(0.0f), x + 27, y, true); halo.addColour(0.42, AMBER.withAlpha(0.24f * l)); halo.addColour(0.72, AMBER.withAlpha(0.06f * l)); g.setGradientFill(halo); g.fillEllipse(x - 27, y - 27, 54, 54);
+        const float r = k == 2 ? 7.6f : k == 3 ? 6.6f : 8.6f; juce::ColourGradient in(Colour(0xfffff0d8).withAlpha(l), x, y, Colour(0xffe0761a).withAlpha(0.85f * l), x + r, y, true); in.addColour(0.45, Colour(0xffffc070).withAlpha(0.95f * l)); g.setGradientFill(in); g.fillEllipse(x - r, y - r, 2 * r, 2 * r); }
+    if (map) { g.setGradientFill(juce::ColourGradient(Colour(0xff050302).withAlpha(0.34f), 0, 540, Colour(0x00050302), 0, 690, false)); g.fillRect(0, 0, 1500, 690); plates(g); }
+}
+bool Views::hitTest(int x, int y) { const juce::Point<int> p(x + getX(), y + getY()); return box(0).contains(p) || box(1).contains(p); }
+void Views::mouseMove(const juce::MouseEvent &e) { const auto p = e.getPosition() + getPosition(); const int o = box(0).contains(p) ? 0 : box(1).contains(p) ? 1 : -1; if (o != over) { over = o; repaint(); } }
+void Views::mouseDown(const juce::MouseEvent &e) { panel.done(false); if (e.mods.isPopupMenu()) return; panel.view(box(1).contains(e.getPosition() + getPosition()) ? 1 : 0); }
+void Views::paint(juce::Graphics &g)
+{
+    g.setOrigin(-getX(), -getY()); const Colour burnt(0xff17100c);
+    for (int i = 0; i < 2; i++) {
+        const auto t = box(i).toFloat(); const bool on = panel.view() == i; if (on || over == i) { juce::Graphics::ScopedSaveState k(g); g.reduceClipRegion(getBounds()); g.addTransform(juce::AffineTransform::scale(1.0f, 0.42f, t.getCentreX(), t.getCentreY())); juce::ColourGradient in(Colour(0xffffd08a).withAlpha(on ? 0.78f : 0.42f), t.getCentreX(), t.getCentreY(), AMBER.withAlpha(0.0f), t.getCentreX() + 46, t.getCentreY(), true); in.addColour(0.55, AMBER.withAlpha(on ? 0.44f : 0.20f)); g.setGradientFill(in); g.fillEllipse(t.getCentreX() - 46, t.getCentreY() - 46, 92, 92); }
+        g.setColour(burnt.withAlpha(on ? 0.95f : 0.70f)); g.drawRoundedRectangle(t.reduced(1.0f), 5, 1.5f); g.setFont(juce::Font(juce::FontOptions(panel.face)).withHeight(18.5f).withExtraKerningFactor(0.06f)); g.setColour(burnt.withAlpha(on ? 1.0f : 0.80f)); g.drawText(i == 0 ? "DRUMS" : "BARS", t, juce::Justification::centred, false); }
+}
+void Panel::view(int which)
+{
+    if ((which == 1) == bars) return;
+    bars = which == 1; proc.view = which; window.keys(false); bench.keys(false); for (auto *c : controls) c->setVisible(c->fits(bars)); window.setVisible(!bars); bench.setVisible(bars); shown = -1; if (lastScale > 0) fit(lastScale, lastNear); repaint();
+}
+
+Panel::Panel(KlapperProcessor &p) : proc(p), window(*this), bench(*this), views(*this), screen(*this)
 {
     setSize(W, H); setOpaque(true);
     { const auto m = pics::data("BarlowSemiBold_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
-    window.setBounds(getLocalBounds()); addAndMakeVisible(window); screen.setBounds(DISPLAY); addAndMakeVisible(screen);
+    window.setBounds(getLocalBounds()); addAndMakeVisible(window); bench.setBounds(getLocalBounds()); addChildComponent(bench); views.setBounds(656, 826, 188, 41); addAndMakeVisible(views); screen.setBounds(DISPLAY); addAndMakeVisible(screen);
     auto pearl = [&](int pr, int v, juce::Point<int> at, juce::Rectangle<int> r) { addAndMakeVisible(pearls.add(new Pearl(*this, pr, v, at, r))); };
     pearl(SAG, 0, { 500, 893 }, { 464, 868, 72, 74 }); pearl(TAPE, 0, { 1000, 893 }, { 964, 868, 72, 74 });
     for (int i = 0; i < KNOBS; i++) addAndMakeVisible(controls.add(new Control(*this, rowK[i], (float)col(i))));
+    for (int i = 0; i < KNOBS; i++) if (rowB[i] != rowK[i]) addChildComponent(controls.add(new Control(*this, rowB[i], (float)col(i))));
     help.withManual(kManual, "KLAPPERSCHLANGE"); help.setBounds(253, 892, 27, 27); addAndMakeVisible(help); kofi.setBounds(286, 892, 27, 27); addAndMakeVisible(kofi);
     tag = pics::load("swtdr34mztag_png");
     entry.setBounds(NAME.reduced(2, 2)); entry.setFont(juce::Font(juce::FontOptions(face)).withHeight(20)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff17100a)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry);
+    if (proc.view.load() == 1) view(1);
     startTimerHz(60);
 }
+bool Control::fits(bool bars) const { const auto &row = bars ? rowB : rowK; return std::find(std::begin(row), std::end(row), param) != std::end(row); }
 /* a section: the knobs under its name, the name itself is the click */
 std::vector<szoom::Section> Panel::sections()
 {
@@ -228,16 +359,16 @@ std::vector<szoom::Section> Panel::sections()
 }
 void Panel::fit(double s, double near)
 {
-    auto at = [s](int v) { return juce::jmax(1, juce::roundToInt(v * s)); }; bool changed = zoomed != (near > 0); zoomed = near > 0; near = juce::jmin(near, 2.0);
-    if (std::abs(s - plain.px) > 1e-4) { window.fit(at(W), at(H)); make(plain, s); changed = true; }
+    auto at = [s](int v) { return juce::jmax(1, juce::roundToInt(v * s)); }; bool changed = zoomed != (near > 0); zoomed = near > 0; near = juce::jmin(near, 2.0); lastScale = s; lastNear = near; const int v = view(); auto &pl = plain[v], &cl = closer[v];
+    if (std::abs(s - pl.px) > 1e-4) { if (bars) bench.fit(at(W), at(H)); else window.fit(at(W), at(H)); make(pl, s, bars); changed = true; }
     if (zoomed && near <= s) near = s;
-    if (zoomed && std::abs(near - closer.px) > 1e-4) { make(closer, near); changed = true; }
-    if (changed) window.repaint();
+    if (zoomed && std::abs(near - cl.px) > 1e-4) { make(cl, near, bars); changed = true; }
+    if (changed) { window.repaint(); bench.repaint(); }
 }
-void Panel::make(Look &l, double s)
+void Panel::make(Look &l, double s, bool bars)
 {
     auto at = [s](int v) { return juce::jmax(1, juce::roundToInt(v * s)); }; l.px = s; juce::Image m[4];
-    pics::each(4, [&](int i) { m[i] = i == 0 ? pics::image(pics::sized("scene_jpg", at(W), at(H))) : pics::image(pics::sized("screws" + juce::String(i) + "_jpg", at(W), at(200))); });
+    pics::each(4, [&](int i) { m[i] = i == 0 ? pics::image(pics::sized(bars ? "bars_jpg" : "scene_jpg", at(W), at(H))) : pics::image(pics::sized((bars ? "bscrews" : "screws") + juce::String(i) + "_jpg", at(W), at(200))); });
     l.all = pics::finished(m[0]); for (int i = 0; i < 3; i++) l.screws[i] = pics::finished(m[i + 1]);
 }
 juce::String Panel::line() const { return shown >= 0 ? juce::String(DEF[shown].name) + "   " + shownAs(shown, proc.value(shown)) : note.isNotEmpty() ? note : soundName(); }
@@ -305,8 +436,9 @@ void Help::paint(juce::Graphics &g)
 }
 void Panel::tick(float dt)
 {
-    window.step(dt); for (auto *k : pearls) k->tick(dt);
-    for (auto *c : controls) { auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); window.repaint(c->getBounds()); if (c->param == shown) screen.repaint(); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
+    if (proc.view.load() != view()) view(proc.view.load());      /* a project was loaded */
+    window.step(dt); bench.step(dt); for (auto *k : pearls) k->tick(dt);
+    for (auto *c : controls) { if (!c->isVisible()) continue; auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); if (bars) bench.repaint(c->getBounds()); else window.repaint(c->getBounds()); if (c->param == shown) screen.repaint(); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; screen.repaint(); }
     if (const auto now = soundName(); seen != now) { seen = now; screen.repaint(); }
 }
@@ -325,6 +457,8 @@ KlapperEditor::KlapperEditor(KlapperProcessor &p) : AudioProcessorEditor(p), pan
         swtd::Found f; if (auto *k = dynamic_cast<ks_ui::Control *>(&c)) { f.param = proc.param(k->param); f.label = DEF[k->param].name; }
         else if (auto *b = dynamic_cast<ks_ui::Pearl *>(&c)) f.label = DEF[b->param].name;
         else if (&c == &panel.window) f.label = Scene::tab().contains(at) ? "KEYS" : "THE DRUMS";
+        else if (&c == &panel.bench) f.label = Scene::tab().contains(at) ? "KEYS" : panel.bench.plateAt(at.toFloat()) > 0 ? "BRASS PLATE" : panel.bench.showsKeys() && Bench::wide().contains(at) ? "BARS ON ALL KEYS" : "THE BARS";
+        else if (&c == &panel.views) f.label = "DRUMS | BARS";
         else if (&c == &panel.screen) f.label = panel.at(at + panel.screen.getPosition());
         return f; });
     values = std::make_unique<swtd::ValueEntry>(this, *tips);
