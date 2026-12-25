@@ -13,7 +13,7 @@ static const swtd::TipText kTips[] = {
     { "PLACE", u8"Where the mallet lands: from the usual spot out to the rim. Further out is thinner and tighter." },
     { "LIFE", u8"How much one stroke differs from the next: place, strength, colour. At zero you play like a machine." },
     { "ROLL", u8"Strokes per second while you roll: hold a key and push the mod wheel, or press harder if your keyboard feels it." },
-    { "DAMP", u8"The hand on the skin when you let a key go. Zero: it rings out, until a new timpani note takes its place. The sustain pedal keeps everything ringing." },
+    { "DAMP", u8"The hand on the skin when you let a key go. Zero: every drum rings out by itself. The sustain pedal keeps the hand away." },
     { "BASS DRUM", u8"The level of the bass drum." },
     { "TIMPANI", u8"The level of the five timpani." },
     { "TAIKO", u8"The level of the taiko." },

@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+- Every drum rings out by itself: a new timpani note no longer cuts off the others, however fast you play. Only the DAMP knob, D# and the stop keys put a hand on a drum
+- DRY BONES no longer damps the drums when you let go
 
 ## 1.0
 - KLAPPERSCHLANGE: five timpani, bass drum, taiko and gong, calculated, no samples

@@ -13,7 +13,7 @@ Every drum is one skin that keeps moving when the next stroke comes, so a roll n
 | C1 to B2 | timpani, two octaves in tune |
 | below and above, in every octave | C D bass drum, C# its rim, D# muted; E F taiko, F# its rim; G A gong, B a hard mallet, G# a hand stops it; A# stops everything |
 
-The mod wheel or aftertouch rolls every held key, the pitch wheel is the pedal of the timpani, the sustain pedal lets everything ring. With the mouse: click a drum, hold to roll.
+The mod wheel or aftertouch rolls every held key, the pitch wheel is the pedal of the timpani, every drum rings out by itself (DAMP puts a hand on it when you let go, the sustain pedal keeps it away). With the mouse: click a drum, hold to roll.
 
 ## Measured, not recorded
 

@@ -16,7 +16,7 @@ static const swtd::ManLine kManual[] = {
     { 'H', "Playing live", "" },
     { 'R', "Mod wheel", "Rolls every key you hold. Higher is louder. Aftertouch does the same, on some keyboards for each key alone." },
     { 'R', "Pitch wheel", "The pedal of the timpani: up to a fourth up or down, also while they ring." },
-    { 'R', "Sustain pedal", "Everything rings out. Without it a new timpani note stops the ones you have let go, and DAMP does its work." },
+    { 'R', "Sustain pedal", "Every drum rings out by itself anyway. If you use DAMP, the pedal keeps the hand away." },
     { 'R', "The mouse", "Click to strike, near the hoop for the rim. Hold to roll, up is louder. Shift: soft. Alt: hard." },
     { 'H', "The panel", "" },
     { 'R', "SAG", "A hard chord pulls the level down, then it blooms. Off, light, medium, heavy." },
