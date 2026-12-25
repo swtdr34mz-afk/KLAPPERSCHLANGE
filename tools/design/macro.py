@@ -3,7 +3,7 @@
    python3 macro.py OUT PERCENT SAMPLES what [x y w h name]     what: draft | base | knobs:0..3 | light:NAME | bent | gong:K | rattle:K | where"""
 import sys, os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import common as C; from common import *; from nodes import *; from mathutils import noise as NZ
-out=sys.argv[1]; pct=int(sys.argv[2]); spp=int(sys.argv[3]); what=sys.argv[4]; s=C.reset(7); rnd=random.Random(4); R_=math.radians; W,H=15.,9.6; U=lambda x,y:(x/100-W/2,H/2-y/100); D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'fonts','')
+VIEW=os.environ.get('VIEW','drums'); out=sys.argv[1]; pct=int(sys.argv[2]); spp=int(sys.argv[3]); what=sys.argv[4]; s=C.reset(7); rnd=random.Random(4); R_=math.radians; W,H=15.,9.6; U=lambda x,y:(x/100-W/2,H/2-y/100); D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'fonts','')
 BENT=1. if what=='bent' else 0.; GONG=float(what[5:]) if what.startswith('gong:') else 0.; RATTLE=float(what[7:]) if what.startswith('rattle:') else 0.; TH=R_(40); ct,st=math.cos(TH),math.sin(TH); KT=R_(47); kc,ks=math.cos(KT),math.sin(KT)
 GLOW={}; fonts={}
 def empty(loc,rot=(0,0,0),par=None,k=1.): e=bpy.data.objects.new('e',None); C.sc.collection.objects.link(e); e.location=loc; e.rotation_euler=rot; e.scale=(k,k,k); e.parent=par; return e
@@ -86,7 +86,7 @@ def kettle(i,x,gd,R0):
     b=empty((0,-R*.982,-.02-R*.335),(R_(90-10),0,0),e); link(cube(.126,.060,.008,brass,.004),'badge',None,(0,0,.002),par=b); [link(lathe([(.0052,0),(.0050,.0022),(.0030,.0040),(.0,.0045)],chrome,16),'rivet',None,(.053*sg,0,.006),par=b) for sg in (-1,1)]
     f=fonts.setdefault('Barlow-SemiBold',bpy.data.fonts.load(D+'Barlow-SemiBold.ttf')); c=bpy.data.curves.new('n','FONT'); c.body='No. '+'I II III IV V'.split()[i]; c.font=f; c.size=.036; c.align_x='CENTER'; c.align_y='CENTER'; c.extrude=.0006; c.materials.append(dark); o=bpy.data.objects.new('n',c); C.sc.collection.objects.link(o); o.parent=b; o.location=(0,0,.0062)
     ring(R*.965,.022,.032,steel,e,-R*.60,220,.007); return e
-for i,(x,g_,R) in enumerate(KET): kettle(i,x,g_,R)
+for i,(x,g_,R) in enumerate(KET if VIEW=='drums' else []): kettle(i,x,g_,R)
 # ---- behind them: bass drum, gong, taiko, cut by the edges
 def cassa(cx,cy,R0):
     R=.70; k=R0/R; x,y=U(cx,cy); e=empty((x,y,-9.5),(-R_(13),R_(9),R_(-4)),None,k); D_=.42; loop([(R*.985,-.02),(R*.985,-D_)],shellw,e,260); hide(R*.995,skin('CASSA',R,7.3,(.16,-.30),1.5,tone=(1.1,1.06,1.0),spine=.4).m,e,.012,BENT); ring(R*1.018,.048,.070,hoopw,e,-.010,300,.013); ring(R*.990,.012,.010,dark,e,.010); ring(R*1.018,.010,.004,brass,e,.0262,300,.0015)
@@ -95,7 +95,7 @@ def cassa(cx,cy,R0):
         link(cube(.082,.036,.012,chrome,.005),'claw',None,p*R*1.020+Vector((0,0,.032)),(0,0,t),par=e); link(cube(.014,.036,.080,chrome,.005),'claw',None,p*R*1.0625+Vector((0,0,-.006)),(0,0,t),par=e); link(cube(.012,.036,.020,chrome,.005),'lip',None,p*R*.966+Vector((0,0,.027)),(0,0,t),par=e); link(lathe([(.013,0),(.013,.008),(.009,.012),(.0,.012)],chrome,6),'nut',None,p*R*1.030+Vector((0,0,.038)),(0,0,t*2),par=e); link(cube(.004,.017,.004,dark,0),'slot',None,p*R*1.030+Vector((0,0,.0500)),(0,0,t*3),par=e)
         rod(q+Vector((0,0,-.03)),q+Vector((0,0,-D_*.5)),.0085,chrome,e,20,.004); link(cube(.045,.045,.10,chrome,.010),'lug',None,p*R*1.012+Vector((0,0,-D_*.5)),(0,0,t),par=e)
     return e
-cassa(168,104,2.66)
+if VIEW=='drums': cassa(168,104,2.66)
 def taiko(cx,cy,R0):
     R=.66; k=R0/R; x,y=U(cx,cy); e=empty((x,y,-9.5),(-R_(15),R_(-11),R_(3)),None,k); D_=.80; loop([(R*(.985+.17*math.sin(math.pi*t)),-D_*t) for t in [j/48 for j in range(49)]],keyaki,e,300); hide(R*.99,skin('TAIKO',R,12.7,(-.10,-.22),1.6,tone=(.98,.86,.70),spine=1.).m,e,.006,BENT); loop([(R*.985,.007),(R*1.004,.0),(R*1.018,-.03),(R*1.050,-.115),(R*1.058,-.119)],skin('hem',R,3.,(0,9),2.,False,0.).m,e,300)
     nail=lathe([(.0172,0),(.0172,.0025),(.0150,.0085),(.0090,.0125),(.0,.0138)],iron,28)
@@ -103,7 +103,7 @@ def taiko(cx,cy,R0):
         for j in range(56): t=2*math.pi*(j+.5*row+rnd.uniform(-.05,.05))/56; link(nail,'nail',None,(math.cos(t)*R*(1.0235+.0165*row),math.sin(t)*R*(1.0235+.0165*row),-.044-.041*row+rnd.uniform(-.0015,.0015)),(0,R_(90-9),t),par=e)
     for a in (205,335): t=R_(a); o=ring(.070,.018,.018,iron,e,0,60,.007); o.location=(math.cos(t)*R*1.17,math.sin(t)*R*1.17,-D_*.34); o.rotation_euler=(0,R_(74),t)
     return e
-taiko(1322,96,2.62)
+if VIEW=='drums': taiko(1322,96,2.62)
 def gong(cx,cy,R0,angle):
     R=.70; k=R0/R; x,y=U(cx,cy); piv=empty((x,y+R0*.90,-8.6),(R_(angle)-R_(9),0,0),None,k); e=empty((0,-R*.90,0),(0,0,0),piv)
     n=M('bronze'); o=n.obj(); r=n.new('VectorMath',operation='LENGTH'); n.put(r,0,n.scale(o,(1/R,1/R,0))); r=r.outputs['Value']; v=n.new('TexVoronoi',feature='SMOOTH_F1'); n.put(v,'Vector',o); n.put(v,'Scale',17.); n.put(v,'Smoothness',.42); v2=n.new('TexVoronoi',feature='SMOOTH_F1'); n.put(v2,'Vector',o); n.put(v2,'Scale',70.); n.put(v2,'Smoothness',.5); w=n.noise(o,2.6,9,.64,1.2); f=n.noise(o,60,6,.7); sc=scratches(n,o,26.)
@@ -111,7 +111,8 @@ def gong(cx,cy,R0,angle):
     c=n.mix(n.rng(w,.36,.70,0,1,True),(.76,.31,.082),(.35,.115,.031)); c=n.mix(n.ma('MULTIPLY',hot,.40),c,(.40,.15,.085)); c=n.mix(n.ma('MULTIPLY',lat,.55),c,(.20,.070,.022)); c=n.mix(n.ma('MULTIPLY',n.ma('SUBTRACT',1.,t2),.90),c,n.mix(n.rng(f,.4,.65,0,1),(.034,.020,.013),(.095,.050,.026))); c=n.mix(n.ma('MULTIPLY',sc,.45),c,(.85,.55,.24)); c=n.mix(n.ma('MULTIPLY',n.rng(n.noise(o,9.,8,.7),.62,.74,0,1,True),.45),c,(.055,.105,.080))
     tan=n.new('Tangent',direction_type='RADIAL',axis='Z'); n.set(Base_Color=c,Metallic=.97,Roughness=n.ma('ADD',n.rng(t2,0,1,.36,.20),n.ma('MULTIPLY',f,.12)),Anisotropic=n.ma('MULTIPLY',t2,.86),Tangent=tan.outputs[0],Normal=n.bump(sc,-.25,.0015,n.bump(lat,.30,.0016,n.bump(f,.10,.002,n.bump(v2.outputs['Distance'],.12,.003,n.bump(v.outputs['Distance'],.34,.010))))))
     loop([(.0005,.0)]+[(R*t,.012*math.exp(-(t/.16)**2)-.004*t+(.0035 if .345<t<.365 or .815<t<.835 else 0)) for t in [j/60 for j in range(1,61)]]+[(R*1.010,-.010),(R*1.016,-.024),(R*.985,-.115),(R*.965,-.118)],n.m,e,300,sharp=70); return piv
-GX,GYp,GR=752,30,2.86; gong(GX,GYp,GR,GONG)
+GX,GYp,GR=752,30,2.86
+if VIEW=='drums': gong(GX,GYp,GR,GONG)
 # ---- the huge kettle in front: only its far rim, the hoop with the screws, the hide with what is burnt into it
 BIG=27.; Y0=702; cyp=Y0+BIG*100*ct; rimy=lambda x: cyp-BIG*100*ct*math.sqrt(1-((x-750)/(BIG*100))**2); giant=empty((*U(750,cyp),BIG*st+2.6),(-TH,0,0)); ENG=(.21,1.09); HW=.60      # half the width of the hoop
 hoopm=metal('hoopm',(.70,.30,.135),.16,1.9,.72,1.,True,engrave=True); A0,A1=R_(90-19),R_(90+19)
@@ -128,14 +129,14 @@ def burnt(name,col=(.010,.0055,.003)): n=M(name); o=n.obj(); f=n.noise(o,14,6,.7
 brand=burnt('brand')
 def text(t,p,size,font,m,rot=0.,sp=1.,al='CENTER',st_=1/ct,ext=0,bev=0,par=None):
     f=fonts.setdefault(font,bpy.data.fonts.load(D+font+'.ttf')); c=bpy.data.curves.new('t','FONT'); c.body=t; c.font=f; c.size=size; c.align_x=al; c.align_y='CENTER'; c.space_character=sp; c.extrude=ext; c.bevel_depth=bev; o=bpy.data.objects.new('t',c); C.sc.collection.objects.link(o); o.parent=par or giant; o.location=p; o.rotation_euler=(0,0,rot); o.scale=(1,st_,1); c.materials.append(m); return o
-NK=13; PX=lambda i:round(50+1400/NK*(i+.5)); NAMES=('MALLET','PLACE','LIFE','ROLL','DAMP','BASS DRUM','TIMPANI','TAIKO','GONG','RATTLE','HALL','SIZE','VOLUME')
+NK=13; PX=lambda i:round(50+1400/NK*(i+.5)); NAMES=('MALLET','PLACE','LIFE','ROLL','DAMP',*(('BASS DRUM','TIMPANI','TAIKO','GONG') if VIEW=='drums' else ('LEVEL','MOTOR','SPEED','BUZZ')),'RATTLE','HALL','SIZE','VOLUME')
 ang=lambda x: -math.asin((x-750)/(BIG*100)); onrim=lambda x,dr=0.,z=0.: Vector(((BIG+dr)*math.sin(-ang(x)),(BIG+dr)*math.cos(ang(x)),z))
 def plate(x):      # the rosette under a screw: eleven marks cut in and filled
     e=empty(onrim(x,0,.165),(0,0,ang(x)),giant); link(lathe([(.490,-.02),(.490,.018),(.470,.036),(.445,.040),(.435,.032),(.10,.032)],brass,120),'pl',None,par=e)
     for k in range(11): a=R_(225-27*k); big=k in(0,5,10); L=.075 if big else .050; r=.452-L/2; box(r*math.cos(a),r*math.sin(a),.036,L,.020 if big else .014,.006,amber if big else dark,0,(0,0,a),par=e)
 def furniture():
     for i,t in enumerate(NAMES): x=PX(i); plate(x); text(t,onrim(x,-HW-.44,-.012),.205,'Barlow-Bold',brand,ang(x),1.04)
-    for t,a,b,w_ in (('PLAY',0,4,30),('DRUMS',5,9,36),('ROOM',10,12,32)):      # thin burnt arcs hold the groups together, the name sits in the gap
+    for t,a,b,w_ in (('PLAY',0,4,30),(VIEW.upper(),5,9,36 if VIEW=='drums' else 28),('ROOM',10,12,32)):      # thin burnt arcs hold the groups together, the name sits in the gap
         x0,x1=PX(a)-34,PX(b)+34; xm=(x0+x1)/2; text(t,onrim(xm,-HW-.735,-.012),.150,'Barlow-SemiBold',brand,ang(xm),1.45)
         for p0,p1 in ((x0,xm-w_),(xm+w_,x1)):
             me=[onrim(p0+(p1-p0)*j/40,-HW-.735,-.014) for j in range(41)]; cu=bpy.data.curves.new('a','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0075; sp=cu.splines.new('POLY'); sp.points.add(40); [setattr(q,'co',(*v,1)) for q,v in zip(sp.points,me)]; cu.materials.append(brand); o=bpy.data.objects.new('arc',cu); C.sc.collection.objects.link(o); o.parent=giant
@@ -157,6 +158,7 @@ PHASE=int(what[6:]) if what.startswith('knobs:') else 0
 def knob(par,v=None):
     e=empty((0,0,.03),(0,0,0),par); k=KN; kb=metal('kb',(.78,.47,.17),.15,0,.55,.9); kn=lambda t,h:(.020*(abs(((t*60)%1)*2-1))**1.2 if .11<h<.46 else 0); link(lathe([(k*.62,.0),(k*.62,.05),(k*.96,.06),(k*1.0,.085),(k*1.0,.12)],kb,120),'n',None,par=e); link(lathe([(k*.985,.105),(k*1.015,.125),(k*1.015,.445),(k*.97,.475)],kb,480,flute=kn),'n',None,par=e)
     link(lathe([(k*1.0,.47),(k*1.0,.495),(k*.965,.525),(k*.90,.535),(k*.865,.520),(k*.84,.508),(k*.60,.516),(k*.30,.520),(.003,.521)],turned('kt',(.80,.50,.19),.17,.6,70),160),'n',None,par=e); (box(0,k*.56,.522,.062,k*.60,.014,amber,.004,par=e) if v is not None else 0); link(lathe([(.082,.50),(.082,.535),(.070,.552),(.040,.560),(.0,.562)],chrome,48),'cap',None,par=e); e.rotation_euler[2]=R_(135-270*v) if v is not None else R_(6*rnd.randrange(60)-1.5*PHASE); return e
+if VIEW=='bars': exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'bars.py')).read(),'bars.py','exec'))
 # ---- the snake along the hoop, thick on the left, its tail raised on the right
 def snake():
     q=6.6; X=[]; base_z=lambda x: 3.35
@@ -208,11 +210,19 @@ def only(pref,ls):
     c_=bpy.data.collections.new('x')
     for q in C.sc.objects:
         if getattr(q.data,'materials',None) and any(m and any(m.name.startswith(p) for p in pref) for m in q.data.materials): c_.objects.link(q)
+    if not c_.objects: c_.objects.link(empty((0,0,-60)))      # nothing here is made of it: the lamp lights nothing
     for l in ls: l.light_linking.receiver_collection=c_
 only(('cu','chrome','brass','hoopm','fleshm','steel'),(lamp((-5,-7,9),(0,-1,-2),7,.7,210,(1.,.80,.60)),lamp((6,7,9),(0,-1,-2),6,.6,240,(.78,.88,1.)),lamp((0,0,17),(0,0,0),15,9,120,(1.,.93,.86))))
 only(('bronze',),(lamp((-6,8,3),(0,4,-9),.6,.6,105,(1.,.86,.70)),lamp((5,-1,5),(0,4,-9),.8,.6,80,(1.,.62,.30)))); only(('CASSA','TAIKO','hem'),(lamp((-7,7,0),(-5,3.5,-9),1.,1.,95,(.80,.88,1.)),lamp((8,1,2),(5.5,3.5,-9),1.,1.,70,(1.,.74,.50))))
 only(('GIANT','brand'),(lamp((-8,-1,9),(-1,-4,2),2.,2.,120,(1.,.82,.62)),lamp((8,0,8),(2,-4,2),1.5,1.5,110,(.84,.90,1.)))); only(('scale','horn'),(lamp((3,9,5.5),(1,-2,3),10,.6,330,(.84,.92,1.)),lamp((-9,-4,4.5),(0,-2,3),1.2,1.2,90,(1.,.62,.32))))
+if VIEW=='bars':
+    only(('rose',),(lamp((-6,9,8),(-3,1,-2),8,.45,330,(.90,.94,1.)),lamp((-9,-2,7),(-3,0,-2),1.,3.,80,(1.,.72,.45))))
+    only(('alu','vtube'),(lamp((3,10,7),(4,1,-2),9,.35,330,(.88,.94,1.)),lamp((12,1,10),(4,0,-2),1.2,6.,260,(1.,.86,.68)),lamp((6,3,16),(4,0,0),3.,10,150,(.92,.96,1.))))
+    tl=(lamp((-2.5,-15,2.5),(3.5,3,-5),1.0,5.,1500,(1.,.84,.62)),lamp((13.,-13,1.),(4.,3,-5),1.6,5.,1300,(.70,.84,1.)),lamp((4.5,-17,-1.),(4.,3,-5),3.5,3.,420,(1.,.93,.84)),lamp((4,9,3),(4,4,-5),9,.5,160,(1.,.95,.88))); only(('tubm','capm'),tl); pb=lamp((0,1,14),(0,1,0),9.,5.,150,(1.,.93,.82)); only(('plateb',),(pb,)); tl+=(pb,)
+    only(('tong','crown','cp'),(lamp((-3,7,9),(0,1,1),5,.5,90,(.90,.95,1.)),lamp((5,-3,10),(0,0,1),4,1.,55,(1.,.80,.58)))); only(('kalw',),(lamp((-4,6,8),(0,1,0),2.,1.,130,(.95,.95,1.)),lamp((5,0,7),(0,0,1),1.,2.,60,(1.,.70,.42))))
 nob=bpy.data.collections.new('nob'); nob.objects.link(empty((0,0,-60)))
+if VIEW=='bars':
+    for l in tl: l.light_linking.blocker_collection=nob      # past the snake and the rim, into the brass behind
 for l in (lamp((-1,-9,3.5),(-1,1,-2.5),13,1.3,1250,(1.,.66,.38)),lamp((9.5,-3,2.),(3,1,-2.5),1.0,4.,420,(.62,.78,1.))): only(('cu',),(l,)); l.light_linking.blocker_collection=nob
 g1=area((-4.5,-1.,-4.2),(0,4.4,-8.6),2.2,1.2,1,(1.,.42,.09)); g2=area((4.6,.2,-4.6),(0,4.4,-8.6),1.8,1.,1,(1.,.36,.06)); g1.data.energy=g2.data.energy=0
 def light(name,k):
@@ -224,7 +234,11 @@ C.sc.view_settings.exposure=.5; r=C.sc.render; furniture(); nm=sys.argv[9] if le
 if 1:
     camera(0,0,W,H,200)
     if len(sys.argv)>5: x,y,w,h=map(float,sys.argv[5:9]); r.use_border=True; r.use_crop_to_border=True; r.border_min_x=x/1500; r.border_max_x=(x+w)/1500; r.border_min_y=1-(y+h)/960; r.border_max_y=1-y/960
-if what=='where':
+if what=='where' and VIEW=='bars':
+    bpy.context.view_layer.update(); at=lambda o,p: (lambda q:(q.x*100+750,480-q.y*100))(o.matrix_world@Vector(p)); f=open(out,'w'); f.write('// made by tools/design/macro.py where (VIEW=bars): one octave of marimba, vibraphone, tubular bells and kalimba, C to B, in the picture (1500 x 960)\n#pragma once\ninline constexpr float BAR_AT[4][12][4][2] = {\n')
+    for k in range(4): f.write('{'+',\n'.join('{'+','.join('{%.1ff,%.1ff}'%at(WHERE[(k,pc)][0],p) for p in WHERE[(k,pc)][1])+'}' for pc in range(12))+'},\n')
+    f.write('};\ninline constexpr float JEWEL_AT[4][2] = {'+','.join('{%.1ff,%.1ff}'%at(*j) for j in JEWEL)+'};\ninline constexpr float PLATE_AT[4][4][2] = {'+','.join('{'+','.join('{%.1ff,%.1ff}'%at(q,p) for p in ps)+'}' for q,ps in PLATE)+'};\n'); f.close()
+elif what=='where':
     from bpy_extras.object_utils import world_to_camera_view as wc
     bpy.context.view_layer.update(); f=open(out,'w'); f.write('// made by tools/design/macro.py where: the outlines of five kettles, bass drum, taiko and gong in the picture (1500 x 960)\n#pragma once\ninline constexpr float OUTLINE[8][32][2] = {\n'); H_=[q for q in C.sc.objects if q.name.split('.')[0]=='hide']; H_.sort(key=lambda q:['T0','T1','T2','T3','T4','CASSA','TAIKO'].index(q.data.materials[0].name)); g=[q for q in C.sc.objects if q.data and getattr(q.data,'materials',None) and q.data.materials and q.data.materials[0] and q.data.materials[0].name=='bronze'][0]
     for q in H_+[g]: R=max(math.hypot(v.co.x,v.co.y) for v in q.data.vertices)*(.985 if q is not g else 1); P=[wc(C.sc,C.sc.camera,q.matrix_world@Vector((R*math.cos(2*math.pi*i/32),R*math.sin(2*math.pi*i/32),0))) for i in range(32)]; f.write('{'+','.join('{%.1ff,%.1ff}'%(p.x*1500,(1-p.y)*960) for p in P)+'},\n')
