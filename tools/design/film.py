@@ -16,10 +16,10 @@ def show(a): # linear light -> what the camera's film makes of it
     h,w=a.shape[:2]; im=bpy.data.images.new('t',w,h,float_buffer=True,alpha=False); p=np.ones((h,w,4),np.float32); p[...,:3]=a[::-1]; im.pixels.foreach_set(p.ravel()); sc.render.image_settings.color_depth='16'; im.save_render('/tmp/_t.png',scene=sc); bpy.data.images.remove(im); return cv2.imread('/tmp/_t.png',-1)[...,2::-1].astype(np.float32)/257.
 def jpg(a,n,q=90): Image.fromarray(a.clip(0,255).round().astype('uint8')).save(f'{out}/{n}.jpg',quality=q,subsampling=0)
 yy=np.arange(H)[:,None]/K; xx=np.arange(W)[None]/K; edge=(1-.34*np.clip(np.hypot((xx-750)/900,(yy-560)/760)-.62,0,1)**1.5)[...,None].astype(np.float32)      # the corners fall off a little, as in a lens
-def whole():
+def whole(pre=''):
     B=np.zeros((H,W,3),np.float32); w_=np.zeros((H,1,1),np.float32)      # the strips overlap by 48 units: blend them
     for i in range(6):
-        h=(208 if 0<i<5 else 184)*K; a=fit(exr(f'base_{i}'),W,h); y=(i*160-(24 if i else 0))*K; r=np.ones(h,np.float32); n=48*K
+        h=(208 if 0<i<5 else 184)*K; a=fit(exr(f'{pre}base_{i}'),W,h); y=(i*160-(24 if i else 0))*K; r=np.ones(h,np.float32); n=48*K
         if i: r[:n]=np.linspace(0,1,n)
         if i<5: r[-n:]=np.linspace(1,0,n)
         r=r[:,None,None]; B[y:y+h]+=a*r; w_[y:y+h]+=r

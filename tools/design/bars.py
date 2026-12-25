@@ -97,7 +97,7 @@ DISC=float(what[5:]) if what.startswith('disc:') else 0.
 for q in [o for o in C.sc.objects if o.name.startswith('c') and False]: pass
 throat(ev,X2(2.5),1.30,.26,.40); box(X2(2.5),.22,.26,.99,.40,.10,black,.03,par=ev); nameplate(ev,1,'VIBRAPHONE',X2(2.5),.20,.48,.98,(R_(26),0,0)); box(X2(2.5),2.42,.30,.42,.40,.12,black,.05,par=ev); jewel(ev,1,X2(2.5),2.42,.37,.092)
 # ---- tubular bells behind it: brass, hung on cords from a rack, the cap is where the hammer lands
-SW=float(what[4:]) if what.startswith('sway:') else 0.
+SW=float(what[5:]) if what.startswith('sway:') else 0.
 tubm=bright('tubm',(.80,.52,.20),.13,(1.4,1.4,42.),glow='TUB',mode='tube'); capm=turned('capm',(.84,.56,.23),.16,.6,60)
 def bell(pc,x,y,z,r,L):
     p=empty((*U(x,y-34),z),(R_(40),0,0),None,1.); p.rotation_euler=(R_(-52)-R_(SW),R_(SW*.55),0); e=empty((0,0,-.34),(0,0,0),p); o=link(lathe([(r*.80,-L),(r,-L),(r,-.10),(r*1.012,-.095)],tubm,72),'tube',None,par=e); link(lathe([(r*1.012,-.16),(r*1.055,-.15),(r*1.055,.02),(r*1.03,.05),(r*.90,.075),(r*.60,.088),(.0,.092)],capm,72),'cap',None,par=e)
