@@ -52,6 +52,7 @@ def nameplate(e,kind,t,x,y,z,w,rot=(0,0,0),size=.150,h=.27):
     q=empty((x,y,z),rot,e); link(cube(w,h,.035,platem,.012),'plate',None,(0,0,0),par=q); [screwhead((sg*(w/2-.055),0,.018),.024,chrome,q) for sg in (-1,1)]
     f=fonts.setdefault('Barlow-Bold',bpy.data.fonts.load(D+'Barlow-Bold.ttf')); c=bpy.data.curves.new('n','FONT'); c.body=t; c.font=f; c.size=size; c.space_character=1.03; c.align_x='CENTER'; c.align_y='CENTER'; c.extrude=.001; c.materials.append(dark); o=bpy.data.objects.new('n',c); C.sc.collection.objects.link(o); o.parent=q; o.location=(0,-.004,.0185); room=w-.20; bpy.context.view_layer.update(); k=min(1.,room/max(.01,o.dimensions.x)); o.scale=(k,1,1); PLATE[kind]=(q,[(-w/2,-h/2,0),(w/2,-h/2,0),(w/2,h/2,0),(-w/2,h/2,0)]); return q
 PUSH=-.040 if BENT else 0.
+inlay=mat('inlay',(.62,.40,.16),.34,.85,rvar=.08)
 cutm=mat('cut',(.045,.045,.050),.45,.6,rvar=.05)
 def keys(kind,e,m,pitch,w,h,rt,Ln,La,zup,gap,arch,ends):
     """two rows of bars as on a keyboard, on cords between posts; local x: along the row, y: away from the player"""
@@ -60,7 +61,7 @@ def keys(kind,e,m,pitch,w,h,rt,Ln,La,zup,gap,arch,ends):
     for pc,k in ACC.items(): l=la(k); o=link(barmesh(w,l,h,rt,m,ends,arch),'bar',None,(X(k),gap+l/2,zup+PUSH),(R_(rnd.uniform(-.25,.25)),0,R_(rnd.uniform(-.35,.35))),par=e); note(kind,pc,o,[(-w/2,-l/2,h/2),(w/2,-l/2,h/2),(w/2,l/2,h/2),(-w/2,l/2,h/2)])
     names='C C# D D# E F F# G G# A A# B'.split(); f=fonts.setdefault('Barlow-SemiBold',bpy.data.fonts.load(D+'Barlow-SemiBold.ttf'))
     for pc in range(12):      # the note is cut into the metal, burnt into the wood, at the far end
-        o=WHERE[(kind,pc)][0]; l=ln(NAT.index(pc)) if pc in NAT else la(ACC[pc]); c=bpy.data.curves.new('n','FONT'); c.body=names[pc].replace('#','\u266f') if False else names[pc]; c.font=f; c.size=.200; c.align_x='CENTER'; c.align_y='CENTER'; c.materials.append(cutm if kind else brand); q=bpy.data.objects.new('n',c); C.sc.collection.objects.link(q); q.parent=o; q.location=(0,l/2-.30,h/2+.0135); q.scale=(1,1.25,1)
+        o=WHERE[(kind,pc)][0]; l=ln(NAT.index(pc)) if pc in NAT else la(ACC[pc]); c=bpy.data.curves.new('n','FONT'); c.body=names[pc].replace('#','\u266f') if False else names[pc]; c.font=f; c.size=.200; c.align_x='CENTER'; c.align_y='CENTER'; c.materials.append(cutm if kind else inlay); q=bpy.data.objects.new('n',c); C.sc.collection.objects.link(q); q.parent=o; q.location=(0,l/2-.30,h/2+.0135); q.scale=(1,1.25,1)
     return X,ln,la
 def post(e,x,y,z,top,m=chrome):      # a fork that carries the cord, a rubber sleeve on each prong
     rod((x,y,z),(x,y,top-.10),.030,m,e,20); curve([(x+.055*math.cos(R_(a)),y,top-.03+.075*math.sin(R_(a))) for a in range(180,361,15)]+[(x+.055,y,top+.05)],.017,m,e); curve([(x-.055,y,top-.03),(x-.055,y,top+.05)],.017,m,e); [rod((x+s_*.055,y,top-.01),(x+s_*.055,y,top+.06),.026,rubber,e,16) for s_ in (-1,1)]
@@ -81,7 +82,7 @@ for i in range(7): rod((X(i),-ln(i)*.5,-.62),(X(i),-ln(i)*.5,-3.2),.375,mtube,em
 for k in ACC.values(): rod((X(k),-.16+la(k)*.5,-.25),(X(k),-.16+la(k)*.5,-3.),.375,mtube,em,60)
 box(X(6)+.62,-.55,-.20,.16,7.6,.78,rail,.05,par=em)
 bed(em,0,X(-1.4),X(6.6),-4.9,-.2,-1.9); bed(em,0,X(-1.4),X(6.6),.1,3.9,-1.3)
-box(X(2.5),1.72,.28,.96,1.02,.12,rail,.04,par=em); nameplate(em,0,'MARIMBA',X(2.5),1.50,.47,.88,(R_(33),0,0)); jewel(em,0,X(2.5),1.95,.345,.092)
+box(X(2.5),1.72,.28,.96,1.02,.12,rail,.04,par=em); nameplate(em,0,'MARIMBA',X(2.5),1.50,.47,.88,(R_(33),0,0)); jewel(em,0,X(2.5),2.03,.345,.092)
 # ---- vibraphone, right: aluminium, a disc turns in the tube one can look into
 vibm=bright('alu',(.78,.77,.75),.21,glow='VIB',an=.42); ev=empty((*U(1212,408),-1.25),(-KT,0,R_(-4.0)),None,1.); vp,vh=.915,.165; X2,l2,a2=keys(1,ev,vibm,vp,.785,vh,.030,(4.0,3.3),(3.0,2.45),.34,-.10,.05,.025); rows(1,ev,X2,l2,a2,vp,vh,.34,-.10,black,chrome)
 vtube=bright('vtube',(.50,.51,.53),.22,(1.6,1.6,60.),mode='x')
